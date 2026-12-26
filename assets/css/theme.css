@@ -1,0 +1,85 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Lora:wght@400;500;600&display=swap');
+
+:root {
+    color-scheme: dark;
+
+    --bg-primary: #191816;
+    --bg-secondary: #29251F;
+    --bg-card: #211F1B;
+
+    --brown-dark: #60432E;
+    --brown-light: #80664D;
+    --olive: #494B36;
+    --gold: #B49A72;
+
+    --text-primary: #DED3BD;
+    --text-secondary: #A99B86;
+    --border: #3B342A;
+
+    --font-heading: 'Cormorant Garamond', Georgia, serif;
+    --font-body: 'Lora', Georgia, serif;
+
+    --radius: 4px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 13px;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 600;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.widget {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+}
+
+.widget-header {
+    padding: 9px 14px;
+    background: var(--brown-dark);
+    font-family: var(--font-heading);
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.widget-content {
+    padding: 12px;
+}
+
+::selection {
+    background: var(--brown-light);
+    color: var(--text-primary);
+}
