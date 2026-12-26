@@ -1,0 +1,80 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Mes cours</title>
+
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+    <link rel="stylesheet" href="courses.css">
+
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="courses.js"></script>
+</head>
+<body>
+
+    <section class="courses-widget">
+
+        <header class="section-header">
+            <h2>Mes cours</h2>
+            <span class="section-line"></span>
+        </header>
+
+        <div id="courses-grid" class="courses-grid"></div>
+
+        <form id="course-form" class="course-form" hidden>
+
+            <h2 id="form-title">Ajouter un cours</h2>
+
+            <label for="course-name">Nom du cours</label>
+            <input id="course-name" type="text"
+                   placeholder="Ex. Développement web"
+                   maxlength="100" required>
+
+            <label for="course-teacher">Enseignant</label>
+            <input id="course-teacher" type="text"
+                   placeholder="Nom de l'enseignant">
+
+            <label for="course-room">Salle</label>
+            <input id="course-room" type="text"
+                   placeholder="Ex. B204">
+
+            <label for="course-url">Lien vers la page Notion</label>
+            <input id="course-url" type="url"
+                   placeholder="https://www.notion.so/...">
+
+            <label>Icône</label>
+            <div id="icon-picker" class="icon-picker"></div>
+
+            <label>Couleur</label>
+            <div id="color-picker" class="color-picker"></div>
+
+            <div class="form-actions">
+
+                <button type="button" id="delete-course"
+                        class="delete-button" hidden>
+                    Supprimer
+                </button>
+
+                <div class="spacer"></div>
+
+                <button type="button" id="cancel-form">
+                    Annuler
+                </button>
+
+                <button type="submit" class="primary-button">
+                    Enregistrer
+                </button>
+
+            </div>
+
+        </form>
+
+        <p id="storage-message" role="status"></p>
+
+    </section>
+
+</body>
+</html>
