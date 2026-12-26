@@ -1,0 +1,263 @@
+
+.daily-tip-widget {
+    width: 100%;
+    overflow: hidden;
+}
+
+.tip-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.header-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.header-title svg {
+    width: 17px;
+    height: 17px;
+    color: var(--gold, #B49A72);
+}
+
+.icon-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text-secondary, #A99B86);
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
+}
+
+.icon-button:hover {
+    color: var(--gold, #B49A72);
+    background: rgba(180, 154, 114, 0.08);
+}
+
+.icon-button svg {
+    width: 15px;
+    height: 15px;
+}
+
+.daily-tip-widget .widget-content {
+    padding: 14px;
+}
+
+.tip-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 12px 18px;
+    text-align: center;
+}
+
+.quotation-mark {
+    height: 42px;
+    font-family: Georgia, serif;
+    font-size: 64px;
+    line-height: 1;
+    color: var(--gold, #B49A72);
+    opacity: 0.55;
+    user-select: none;
+}
+
+#tip-text {
+    margin: 4px 0 16px;
+    padding: 0;
+    border: none;
+    font-family: var(--font-heading, Georgia);
+    font-size: 17px;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 1.65;
+    color: var(--text-primary, #DED3BD);
+    overflow-wrap: anywhere;
+}
+
+.tip-category {
+    font-size: 9px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--gold, #B49A72);
+}
+
+.tip-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border, #3B342A);
+}
+
+#current-date {
+    font-size: 10px;
+    color: var(--text-secondary, #A99B86);
+}
+
+.settings-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border, #3B342A);
+}
+
+.settings-panel[hidden] {
+    display: none;
+}
+
+.settings-panel h3 {
+    margin: 0;
+    font-family: var(--font-heading, Georgia);
+    font-size: 18px;
+    font-weight: 500;
+}
+
+#tip-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#tip-form label {
+    font-size: 11px;
+    color: var(--text-secondary, #A99B86);
+}
+
+#tip-form textarea,
+#tip-form select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 9px;
+    border: 1px solid var(--border, #3B342A);
+    border-radius: var(--radius, 4px);
+    outline: none;
+    background: var(--bg-primary, #191816);
+    color: var(--text-primary, #DED3BD);
+    color-scheme: dark;
+    font: inherit;
+    font-size: 12px;
+}
+
+#tip-form textarea {
+    resize: vertical;
+    min-height: 70px;
+}
+
+#tip-form textarea:focus,
+#tip-form select:focus {
+    border-color: var(--gold, #B49A72);
+}
+
+.primary-button,
+.secondary-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px;
+    border: 1px solid var(--border, #3B342A);
+    border-radius: var(--radius, 4px);
+    background: var(--brown-dark, #60432E);
+    color: var(--text-primary, #DED3BD);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.secondary-button {
+    background: transparent;
+    color: var(--text-secondary, #A99B86);
+}
+
+.primary-button:hover,
+.secondary-button:hover {
+    filter: brightness(1.2);
+}
+
+.primary-button svg {
+    width: 14px;
+    height: 14px;
+}
+
+#custom-tips {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.custom-tip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--border, #3B342A);
+    border-radius: var(--radius, 4px);
+    background: var(--bg-secondary, #211F1B);
+}
+
+.custom-tip-text {
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.delete-tip {
+    flex-shrink: 0;
+}
+
+.delete-tip:hover {
+    color: #D89A8C;
+}
+
+.empty-state {
+    margin: 0;
+    font-size: 11px;
+    text-align: center;
+    color: var(--text-secondary, #A99B86);
+}
+
+#storage-message {
+    margin: 8px 0 0;
+    font-size: 11px;
+    color: var(--gold, #B49A72);
+}
+
+#storage-message:empty {
+    display: none;
+}
+
+.tip-animation {
+    animation: tip-appear 0.35s ease;
+}
+
+@keyframes tip-appear {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tip-animation {
+        animation: none;
+    }
+}

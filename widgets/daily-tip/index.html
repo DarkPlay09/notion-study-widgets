@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Conseil du jour</title>
+
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+    <link rel="stylesheet" href="daily-tip.css">
+
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="daily-tip.js"></script>
+</head>
+<body>
+
+    <section class="widget daily-tip-widget">
+
+        <header class="widget-header tip-header">
+
+            <div class="header-title">
+                <i data-lucide="lightbulb"></i>
+                <span>Conseil du jour</span>
+            </div>
+
+            <button id="settings-button"
+                    class="icon-button"
+                    aria-label="Gérer les conseils"
+                    aria-expanded="false">
+                <i data-lucide="ellipsis"></i>
+            </button>
+
+        </header>
+
+        <div class="widget-content">
+
+            <div class="tip-content">
+
+                <span class="quotation-mark"
+                      aria-hidden="true">“</span>
+
+                <blockquote id="tip-text"
+                            aria-live="polite"></blockquote>
+
+                <span id="tip-category"
+                      class="tip-category"></span>
+
+            </div>
+
+            <footer class="tip-footer">
+
+                <span id="current-date"></span>
+
+                <button id="refresh-tip"
+                        class="icon-button"
+                        title="Afficher un autre conseil"
+                        aria-label="Afficher un autre conseil">
+                    <i data-lucide="refresh-cw"></i>
+                </button>
+
+            </footer>
+
+            <div id="settings-panel"
+                 class="settings-panel"
+                 hidden>
+
+                <h3>Mes conseils</h3>
+
+                <form id="tip-form">
+
+                    <label for="new-tip">
+                        Nouveau conseil
+                    </label>
+
+                    <textarea id="new-tip"
+                              rows="3"
+                              maxlength="300"
+                              placeholder="Écris ton propre conseil..."
+                              required></textarea>
+
+                    <label for="new-category">
+                        Catégorie
+                    </label>
+
+                    <select id="new-category">
+                        <option>Productivité</option>
+                        <option>Motivation</option>
+                        <option>Apprentissage</option>
+                        <option>Organisation</option>
+                        <option>Bien-être</option>
+                        <option>Discipline</option>
+                    </select>
+
+                    <button type="submit"
+                            class="primary-button">
+                        <i data-lucide="plus"></i>
+                        Ajouter
+                    </button>
+
+                </form>
+
+                <div id="custom-tips"></div>
+
+                <button id="reset-tip"
+                        class="secondary-button">
+                    Revenir au conseil du jour
+                </button>
+
+            </div>
+
+            <p id="storage-message" role="status"></p>
+
+        </div>
+
+    </section>
+
+</body>
+</html>
