@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Planning hebdomadaire</title>
+
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+    <link rel="stylesheet" href="schedule.css">
+
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="schedule.js"></script>
+</head>
+<body>
+
+    <section class="schedule-widget">
+
+        <header class="section-header">
+            <h2>Planning hebdomadaire</h2>
+            <span class="section-line"></span>
+
+            <button id="toggle-weekend"
+                    class="icon-button"
+                    title="Afficher ou masquer le week-end"
+                    aria-label="Afficher ou masquer le week-end"
+                    aria-pressed="false">
+                <i data-lucide="calendar-days"></i>
+            </button>
+        </header>
+
+        <div class="schedule-container">
+            <div id="schedule-grid" class="schedule-grid"></div>
+        </div>
+
+        <button id="add-event" class="add-event">
+            <i data-lucide="plus"></i>
+            Ajouter une activité
+        </button>
+
+        <form id="event-form" class="event-form" hidden>
+
+            <h3 id="form-title">Ajouter une activité</h3>
+
+            <label for="event-course">Cours associé</label>
+
+            <select id="event-course">
+                <option value="">Activité personnalisée</option>
+            </select>
+
+            <label for="event-name">Nom de l'activité</label>
+
+            <input id="event-name"
+                   type="text"
+                   maxlength="100"
+                   placeholder="Ex. Révisions"
+                   required>
+
+            <label for="event-day">Jour</label>
+
+            <select id="event-day">
+                <option value="0">Lundi</option>
+                <option value="1">Mardi</option>
+                <option value="2">Mercredi</option>
+                <option value="3">Jeudi</option>
+                <option value="4">Vendredi</option>
+                <option value="5">Samedi</option>
+                <option value="6">Dimanche</option>
+            </select>
+
+            <div class="form-grid">
+
+                <div class="form-field">
+                    <label for="event-start">Heure de début</label>
+
+                    <input id="event-start"
+                           type="time"
+                           min="08:00"
+                           max="19:30"
+                           step="1800"
+                           required>
+                </div>
+
+                <div class="form-field">
+                    <label for="event-end">Heure de fin</label>
+
+                    <input id="event-end"
+                           type="time"
+                           min="08:30"
+                           max="20:00"
+                           step="1800"
+                           required>
+                </div>
+
+            </div>
+
+            <label for="event-room">Salle ou lieu</label>
+
+            <input id="event-room"
+                   type="text"
+                   placeholder="Facultatif">
+
+            <label>Couleur</label>
+
+            <div id="color-picker" class="color-picker"></div>
+
+            <p id="form-error" role="alert"></p>
+
+            <div class="form-actions">
+
+                <button type="button"
+                        id="delete-event"
+                        class="delete-button"
+                        hidden>
+                    Supprimer
+                </button>
+
+                <div class="spacer"></div>
+
+                <button type="button" id="cancel-form">
+                    Annuler
+                </button>
+
+                <button type="submit" class="primary-button">
+                    Enregistrer
+                </button>
+
+            </div>
+
+        </form>
+
+        <footer class="schedule-footer">
+            <span id="weekly-hours"></span>
+            <span id="weekly-events"></span>
+        </footer>
+
+        <p id="storage-message" role="status"></p>
+
+    </section>
+
+</body>
+</html>
