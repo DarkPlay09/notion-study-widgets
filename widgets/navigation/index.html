@@ -1,0 +1,343 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Navigation</title>
+
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <style>
+        .widget-content {
+            padding: 8px;
+        }
+
+        .navigation-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .navigation-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 8px;
+            border-radius: var(--radius);
+            transition: background 0.2s;
+        }
+
+        .navigation-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .navigation-item a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .navigation-item svg,
+        .add-link svg {
+            width: 15px;
+            height: 15px;
+            color: var(--gold);
+            flex-shrink: 0;
+        }
+
+        .delete-link {
+            display: flex;
+            align-items: center;
+            padding: 2px;
+            border: none;
+            background: transparent;
+            opacity: 0.35;
+        }
+
+        .delete-link:hover {
+            opacity: 1;
+        }
+
+        .add-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 9px 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            text-align: left;
+        }
+
+        .add-link:hover {
+            color: var(--text-primary);
+        }
+
+        .link-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 8px;
+        }
+
+        .link-form[hidden] {
+            display: none;
+        }
+
+        .link-form input {
+            width: 100%;
+            padding: 9px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .link-form input:focus {
+            border-color: var(--gold);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .form-actions button {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .form-actions button[type="submit"] {
+            background: var(--brown-dark);
+        }
+
+        .form-actions button:hover {
+            background: var(--brown-light);
+        }
+    </style>
+</head>
+<body>
+
+    <section class="widget">
+        <header class="widget-header">
+            Navigation
+        </header>
+
+        <div class="widget-content">
+
+            <nav id="navigation-list"
+                 class="navigation-list">
+            </nav>
+
+            <button id="add-link" class="add-link">
+                <i data-lucide="plus"></i>
+                Ajouter un lien rapide
+            </button>
+
+            <form id="link-form"
+                  class="link-form"
+                  hidden>
+
+                <input
+                    id="link-name"
+                    type="text"
+                    placeholder="Nom du lien"
+                    aria-label="Nom du lien"
+                    maxlength="60"
+                    required
+                >
+
+                <input
+                    id="link-url"
+                    type="url"
+                    placeholder="https://..."
+                    aria-label="Adresse du lien"
+                    required
+                >
+
+                <div class="form-actions">
+                    <button type="button" id="cancel">
+                        Annuler
+                    </button>
+
+                    <button type="submit">
+                        Ajouter
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </section>
+
+    <script>
+        const storageKey = 'dark-academia-navigation';
+
+        const defaultLinks = [
+            {
+                name: 'Plan académique',
+                url: 'https://www.notion.so/',
+                icon: 'file-text'
+            },
+            {
+                name: 'Accueil',
+                url: 'https://www.notion.so/',
+                icon: 'house'
+            },
+            {
+                name: 'Ressources',
+                url: 'https://www.notion.so/',
+                icon: 'folder-open'
+            }
+        ];
+
+        function loadLinks() {
+            try {
+                const saved = JSON.parse(
+                    localStorage.getItem(storageKey)
+                );
+
+                return Array.isArray(saved)
+                    ? saved
+                    : defaultLinks;
+            } catch {
+                return defaultLinks;
+            }
+        }
+
+        let links = loadLinks();
+
+        const list = document.getElementById('navigation-list');
+        const form = document.getElementById('link-form');
+        const addButton = document.getElementById('add-link');
+        const cancelButton = document.getElementById('cancel');
+
+        function saveLinks() {
+            try {
+                localStorage.setItem(
+                    storageKey,
+                    JSON.stringify(links)
+                );
+            } catch {
+                console.warn('Stockage local indisponible.');
+            }
+        }
+
+        function refreshIcons() {
+            window.lucide?.createIcons();
+        }
+
+        function isValidUrl(value) {
+            try {
+                const url = new URL(value);
+
+                return ['http:', 'https:']
+                    .includes(url.protocol);
+            } catch {
+                return false;
+            }
+        }
+
+        function renderLinks() {
+            list.replaceChildren();
+
+            links.forEach((link, index) => {
+                if (!isValidUrl(link.url)) return;
+
+                const item = document.createElement('div');
+                item.className = 'navigation-item';
+
+                const anchor = document.createElement('a');
+                anchor.href = link.url;
+                anchor.target = '_blank';
+                anchor.rel = 'noopener noreferrer';
+
+                const icon = document.createElement('i');
+                icon.setAttribute(
+                    'data-lucide',
+                    link.icon || 'link'
+                );
+
+                const label = document.createElement('span');
+                label.textContent = link.name;
+
+                anchor.append(icon, label);
+
+                const removeButton = document.createElement('button');
+                removeButton.className = 'delete-link';
+                removeButton.title = 'Supprimer le lien';
+                removeButton.setAttribute(
+                    'aria-label',
+                    'Supprimer ' + link.name
+                );
+                removeButton.innerHTML = '<i data-lucide="x"></i>';
+
+                removeButton.addEventListener('click', () => {
+                    links.splice(index, 1);
+                    saveLinks();
+                    renderLinks();
+                });
+
+                item.append(anchor, removeButton);
+                list.appendChild(item);
+            });
+
+            refreshIcons();
+        }
+
+        function closeForm() {
+            form.hidden = true;
+            addButton.hidden = false;
+            form.reset();
+        }
+
+        addButton.addEventListener('click', () => {
+            form.hidden = false;
+            addButton.hidden = true;
+            document.getElementById('link-name').focus();
+        });
+
+        cancelButton.addEventListener('click', closeForm);
+
+        form.addEventListener('submit', event => {
+            event.preventDefault();
+
+            const name = document
+                .getElementById('link-name')
+                .value.trim();
+
+            const url = document
+                .getElementById('link-url')
+                .value.trim();
+
+            if (!name || !isValidUrl(url)) return;
+
+            links.push({
+                name,
+                url,
+                icon: 'link'
+            });
+
+            saveLinks();
+            renderLinks();
+            closeForm();
+        });
+
+        renderLinks();
+    </script>
+
+</body>
+</html>
