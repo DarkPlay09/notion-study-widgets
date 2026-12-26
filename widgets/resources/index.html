@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Ressources utiles</title>
+
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+    <link rel="stylesheet" href="resources.css">
+
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="resources.js"></script>
+</head>
+<body>
+
+    <section class="widget resources-widget">
+
+        <header class="widget-header resources-header">
+
+            <div class="header-title">
+                <i data-lucide="library-big"></i>
+                <span>Ressources utiles</span>
+            </div>
+
+            <button id="manage-resources"
+                    class="icon-button"
+                    aria-label="Gérer les ressources"
+                    aria-pressed="false">
+                <i data-lucide="settings-2"></i>
+            </button>
+
+        </header>
+
+        <div class="widget-content">
+
+            <div class="search-container">
+
+                <i data-lucide="search"></i>
+
+                <input id="search-resources"
+                       type="search"
+                       aria-label="Rechercher une ressource"
+                       placeholder="Rechercher...">
+
+            </div>
+
+            <div id="resources-list"></div>
+
+            <button id="add-resource" class="add-resource">
+                <i data-lucide="plus"></i>
+                Ajouter une ressource
+            </button>
+
+            <form id="resource-form"
+                  class="resource-form"
+                  hidden>
+
+                <h3 id="form-title">Nouvelle ressource</h3>
+
+                <label for="resource-name">Nom</label>
+
+                <input id="resource-name"
+                       type="text"
+                       maxlength="80"
+                       placeholder="Ex. GitHub"
+                       required>
+
+                <label for="resource-url">Adresse du site</label>
+
+                <input id="resource-url"
+                       type="url"
+                       placeholder="https://..."
+                       required>
+
+                <label for="resource-category">Catégorie</label>
+
+                <input id="resource-category"
+                       type="text"
+                       list="category-options"
+                       maxlength="50"
+                       placeholder="Ex. Développement"
+                       required>
+
+                <datalist id="category-options"></datalist>
+
+                <label>Icône</label>
+
+                <div id="icon-picker" class="icon-picker"></div>
+
+                <div class="favorite-field">
+
+                    <input id="resource-favorite"
+                           type="checkbox">
+
+                    <label for="resource-favorite">
+                        Ajouter aux favoris
+                    </label>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button id="delete-resource"
+                            type="button"
+                            class="delete-button"
+                            hidden>
+                        Supprimer
+                    </button>
+
+                    <div class="spacer"></div>
+
+                    <button id="cancel-form" type="button">
+                        Annuler
+                    </button>
+
+                    <button type="submit"
+                            class="primary-button">
+                        Enregistrer
+                    </button>
+
+                </div>
+
+            </form>
+
+            <footer class="resources-footer">
+                <span id="resource-count"></span>
+                <i data-lucide="bookmark"></i>
+            </footer>
+
+            <p id="storage-message" role="status"></p>
+
+        </div>
+
+    </section>
+
+</body>
+</html>
