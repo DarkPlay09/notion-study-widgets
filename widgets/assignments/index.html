@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Devoirs et échéances</title>
+
+    <link rel="stylesheet" href="../../assets/css/theme.css">
+    <link rel="stylesheet" href="assignments.css">
+
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="assignments.js"></script>
+</head>
+<body>
+
+    <section class="assignments-widget">
+
+        <header class="section-header">
+            <h2>Devoirs et échéances</h2>
+            <span class="section-line"></span>
+        </header>
+
+        <div class="toolbar">
+
+            <span id="task-count"></span>
+
+            <div class="toolbar-actions">
+
+                <select id="status-filter" aria-label="Filtrer par statut">
+                    <option value="all">Tous les statuts</option>
+                    <option value="À faire">À faire</option>
+                    <option value="En cours">En cours</option>
+                    <option value="Terminé">Terminé</option>
+                </select>
+
+                <select id="sort-filter" aria-label="Trier les devoirs">
+                    <option value="date">Échéance</option>
+                    <option value="priority">Priorité</option>
+                    <option value="name">Nom</option>
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="table-container">
+
+            <table class="assignments-table">
+
+                <thead>
+                    <tr>
+                        <th>Tâche</th>
+                        <th>Priorité</th>
+                        <th>Cours</th>
+                        <th>Échéance</th>
+                        <th>Statut</th>
+                        <th></th>
+                    </tr>
+                </thead>
+
+                <tbody id="assignments-list"></tbody>
+
+            </table>
+
+        </div>
+
+        <button id="add-assignment" class="add-assignment">
+            <i data-lucide="plus"></i>
+            Ajouter un devoir
+        </button>
+
+        <form id="assignment-form" class="assignment-form" hidden>
+
+            <h3 id="form-title">Ajouter un devoir</h3>
+
+            <label for="assignment-name">Nom de la tâche</label>
+
+            <input id="assignment-name"
+                   type="text"
+                   maxlength="150"
+                   placeholder="Ex. Réviser le chapitre 3"
+                   required>
+
+            <label for="assignment-course">Cours associé</label>
+
+            <input id="assignment-course"
+                   type="text"
+                   list="courses-options"
+                   placeholder="Sélectionner un cours">
+
+            <datalist id="courses-options"></datalist>
+
+            <div class="form-grid">
+
+                <div class="form-field">
+
+                    <label for="assignment-priority">Priorité</label>
+
+                    <select id="assignment-priority">
+                        <option value="Haute">Haute</option>
+                        <option value="Moyenne" selected>Moyenne</option>
+                        <option value="Basse">Basse</option>
+                    </select>
+
+                </div>
+
+                <div class="form-field">
+
+                    <label for="assignment-date">Échéance</label>
+
+                    <input id="assignment-date" type="date">
+
+                </div>
+
+            </div>
+
+            <label for="assignment-status">Statut</label>
+
+            <select id="assignment-status">
+                <option value="À faire">À faire</option>
+                <option value="En cours">En cours</option>
+                <option value="Terminé">Terminé</option>
+            </select>
+
+            <div class="form-actions">
+
+                <button type="button"
+                        id="delete-assignment"
+                        class="delete-button"
+                        hidden>
+                    Supprimer
+                </button>
+
+                <div class="spacer"></div>
+
+                <button type="button" id="cancel-form">
+                    Annuler
+                </button>
+
+                <button type="submit" class="primary-button">
+                    Enregistrer
+                </button>
+
+            </div>
+
+        </form>
+
+        <footer class="progress-section">
+
+            <div class="progress-label">
+                <span>Progression des devoirs</span>
+                <span id="progress-value">0 %</span>
+            </div>
+
+            <div class="progress-track"
+                 role="progressbar"
+                 aria-label="Progression des devoirs"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="0">
+
+                <div id="progress-bar"></div>
+
+            </div>
+
+        </footer>
+
+        <p id="storage-message" role="status"></p>
+
+    </section>
+
+</body>
+</html>

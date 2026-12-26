@@ -1,0 +1,369 @@
+
+.assignments-widget {
+    width: 100%;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.section-header h2 {
+    margin: 0;
+    font-size: 23px;
+}
+
+.section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+#task-count {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.toolbar select,
+.assignment-form select,
+.assignment-form input {
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 4px);
+    background: var(--bg-primary, #191816);
+    color: var(--text-primary, #DED3BD);
+    color-scheme: dark;
+    outline: none;
+    font: inherit;
+}
+
+.toolbar select {
+    padding: 6px 8px;
+    font-size: 11px;
+}
+
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.assignments-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 12px;
+}
+
+.assignments-table th {
+    padding: 9px 7px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-size: 11px;
+}
+
+.assignments-table td {
+    padding: 8px 7px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
+    vertical-align: middle;
+}
+
+.assignments-table tbody tr:hover {
+    background: var(--bg-secondary, #211F1B);
+}
+
+.task-name {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.task-name:hover {
+    color: var(--gold);
+}
+
+.task-course {
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.priority-badge,
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border: none;
+    border-radius: 3px;
+    font-size: 10px;
+    white-space: nowrap;
+    color: #E5D5BE;
+}
+
+.priority-badge::before,
+.status-badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.7;
+}
+
+.priority-high {
+    background: #754734;
+}
+
+.priority-medium {
+    background: #79603A;
+}
+
+.priority-low {
+    background: #4D5038;
+}
+
+.status-todo {
+    background: #60432E;
+}
+
+.status-progress {
+    background: #626044;
+}
+
+.status-done {
+    background: #3D5540;
+}
+
+.status-badge {
+    cursor: pointer;
+}
+
+.status-badge:hover {
+    filter: brightness(1.2);
+}
+
+.task-date {
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.task-date.overdue {
+    color: #D89A8C;
+}
+
+.task-date.today {
+    color: #D6BA88;
+}
+
+.completed .task-name {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+
+.edit-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.edit-button:hover {
+    color: var(--gold);
+}
+
+.edit-button svg {
+    width: 15px;
+    height: 15px;
+}
+
+.add-assignment {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 7px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    text-align: left;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.add-assignment:hover {
+    color: var(--gold);
+}
+
+.add-assignment svg {
+    width: 15px;
+    height: 15px;
+}
+
+.assignment-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    margin: 8px 0 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 4px);
+    background: var(--bg-card, #211F1B);
+}
+
+.assignment-form[hidden],
+button[hidden] {
+    display: none;
+}
+
+.assignment-form h3 {
+    margin: 0 0 6px;
+    font-size: 20px;
+}
+
+.assignment-form label {
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.assignment-form input,
+.assignment-form select {
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+}
+
+.assignment-form input:focus,
+.assignment-form select:focus {
+    border-color: var(--gold);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.spacer {
+    flex: 1;
+}
+
+.form-actions button {
+    padding: 9px 13px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 4px);
+    background: var(--bg-secondary, #211F1B);
+    color: var(--text-primary);
+    font: inherit;
+    cursor: pointer;
+}
+
+.form-actions .primary-button {
+    background: var(--brown-dark, #60432E);
+}
+
+.form-actions .delete-button {
+    color: #D89A8C;
+}
+
+.form-actions button:hover {
+    filter: brightness(1.2);
+}
+
+.progress-section {
+    margin-top: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+.progress-track {
+    height: 5px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--border, #3B342A);
+}
+
+#progress-bar {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: #777D52;
+    transition: width 0.3s ease;
+}
+
+.empty-state {
+    padding: 20px !important;
+    color: var(--text-secondary) !important;
+    text-align: center;
+}
+
+#storage-message {
+    color: var(--gold);
+    font-size: 11px;
+}
+
+#storage-message:empty {
+    display: none;
+}
+
+@media (max-width: 450px) {
+    .assignments-table {
+        min-width: 480px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .section-header h2 {
+        font-size: 19px;
+    }
+}
