@@ -1,130 +1,60 @@
-
 import { GOOGLE_CONFIG } from './config.js';
 
+const key = 'notion-study-api.device.v1';
 class GoogleCalendarService {
     constructor() {
-        this.calendarId = GOOGLE_CONFIG.calendarId;
-        this.tokenClient = null;
-        this.accessToken = null;
-        this.expiresAt = 0;
+        this.calendarId = 'primary';
+        this.persistent = true;
+        try { this.session = localStorage.getItem(key); }
+        catch { this.persistent = false; }
     }
 
-    initialize() {
-        if (!window.google?.accounts?.oauth2) {
-            throw new Error(
-                'Google Identity Services est indisponible.'
-            );
-        }
+    isConnected() { return Boolean(this.session); }
 
-        this.tokenClient =
-            google.accounts.oauth2.initTokenClient({
-                client_id: GOOGLE_CONFIG.clientId,
-                scope: GOOGLE_CONFIG.scope,
-                callback: () => {}
-            });
+    save(value) {
+        this.session = value;
+        try {
+            if (value) localStorage.setItem(key, value);
+            else localStorage.removeItem(key);
+            this.persistent = localStorage.getItem(key) === value;
+        } catch { this.persistent = false; }
     }
 
-    isConnected() {
-        return Boolean(this.accessToken)
-            && Date.now() < this.expiresAt;
-    }
-
-    connect() {
-        if (!this.tokenClient) {
-            this.initialize();
-        }
-
-        return new Promise((resolve, reject) => {
-            this.tokenClient.callback = response => {
-                if (response.error) {
-                    reject(new Error(
-                        response.error_description ||
-                        response.error
-                    ));
-
-                    return;
-                }
-
-                this.accessToken = response.access_token;
-
-                this.expiresAt = Date.now() +
-                    Number(response.expires_in) * 1000 -
-                    30000;
-
-                resolve(response);
-            };
-
-            this.tokenClient.error_callback = error => {
-                reject(new Error(
-                    error.type || 'Connexion Google impossible.'
-                ));
-            };
-
-            this.tokenClient.requestAccessToken({
-                prompt: ''
-            });
+    async connect(code) {
+        if (!/^[\w-]{43}$/.test(code)) throw Error('Colle le code complet.');
+        const response = await fetch(GOOGLE_CONFIG.apiUrl + '/pair', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({code}), redirect:'error'
         });
+        if (!response.ok) throw Error('Code invalide, expiré ou déjà utilisé. Recommence dans Firefox.');
+        const {session} = await response.json();
+        this.save(session);
     }
 
-    disconnect() {
-        const token = this.accessToken;
-
-        this.accessToken = null;
-        this.expiresAt = 0;
-
-        if (token) {
-            google.accounts.oauth2.revoke(
-                token,
-                () => {}
-            );
-        }
+    async disconnect() {
+        try { await this.request('/logout', {method:'POST'}); }
+        finally { this.save(null); }
     }
 
     async request(path, options = {}) {
-        if (!this.isConnected()) {
-            throw new Error(
-                'Reconnecte-toi à Google Agenda.'
-            );
-        }
-
-        const response = await fetch(
-            `${GOOGLE_CONFIG.apiUrl}${path}`,
-            {
-                ...options,
-
-                headers: {
-                    ...options.headers,
-                    Authorization:
-                        `Bearer ${this.accessToken}`,
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
-
+        if (!this.session) throw Error('Associe à nouveau ce widget.');
+        const session = this.session;
+        const response = await fetch(GOOGLE_CONFIG.apiUrl + path, {
+            ...options, redirect:'error', credentials:'omit',
+            headers:{...options.headers, Authorization:'Bearer '+session,'Content-Type':'application/json'}
+        });
+        if (session !== this.session) throw Error('Session modifiée.');
         if (response.status === 401) {
-            this.accessToken = null;
-            this.expiresAt = 0;
-
-            throw new Error(
-                'Session expirée. Reconnecte-toi à Google.'
-            );
+            this.save(null);
+            throw Error('Session expirée. Associe à nouveau ce widget.');
         }
-
         if (!response.ok) {
-            const error = await response
-                .json()
-                .catch(() => null);
-
-            const failure = new Error(error?.error?.message || `Erreur Google API : ${response.status}`);
+            const error = await response.json().catch(()=>null);
+            const failure = Error(error?.error?.message || 'Erreur Agenda '+response.status);
             failure.status = response.status;
             throw failure;
         }
-
-        if (response.status === 204) {
-            return null;
-        }
-
-        return response.json();
+        return response.status === 204 ? null : response.json();
     }
 
     async listCalendars() {

@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="schedule.css">
 
     <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-    <script defer src="https://accounts.google.com/gsi/client"></script>
+
     <script type="module" src="schedule.js"></script>
 </head>
 <body>
@@ -69,6 +69,15 @@
 
 </div>
 
+<form id="pairing" hidden>
+    <strong>Associer cet appareil</strong>
+    <p>Ouvre ce lien dans Firefox, autorise Google Agenda puis colle le code ici sous 5 minutes.</p>
+    <a target="_blank" rel="noopener noreferrer" href="https://notion-study-api.loiccarlier45.workers.dev/oauth/start">https://notion-study-api.loiccarlier45.workers.dev/oauth/start</a>
+    <label>Code à usage unique <input id="pair-code" type="password" autocomplete="off" required></label>
+    <button class="google-button">Associer</button>
+    <button class="today-button" type="button" id="pair-cancel">Annuler</button>
+</form>
+<p id="device-info" role="status"></p>
 <p id="google-error" role="alert"></p>
 <div id="google-tools" hidden><label>Agenda <select id="g-calendar"><option value="primary">Principal</option></select></label> <button id="g-migrate" class="today-button">Importer le planning local</button> <button id="google-add" class="today-button">Ajouter un événement Google</button></div>
 <form id="google-form" class="event-form" hidden>

@@ -695,3 +695,18 @@ button[hidden] {
 #google-tools[hidden] {display:none;}
 #google-tools select,#google-form select {max-width:100%;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border);padding:6px;}
 .google-day-column {cursor:pointer;}
+
+#pairing:not([hidden]) {
+    background: var(--bg-card, #29251f);
+    color: var(--text-primary, #ded3bd);
+    border: 1px solid var(--border, #60432e);
+    padding: 14px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+#pairing a { color: var(--gold, #dbbe91); overflow-wrap: anywhere; user-select: all; }
+#pairing label { display: block; margin: 10px 0; }
+#pair-code { width: 100%; box-sizing: border-box; padding: 8px; }
+#device-info { font-size: 11px; color: var(--gold, #b49a72); }
+.google-connection { flex-wrap: wrap; }

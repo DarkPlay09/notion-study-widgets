@@ -777,6 +777,8 @@ function connectionUI() {
     const connected = googleCalendar.isConnected();
     for (const id of ['google-sync','google-disconnect','week-navigation','google-tools']) $(id).hidden = !connected;
     $('google-connect').hidden = connected;
+    $('device-info').textContent = connected && !googleCalendar.persistent
+        ? 'Stockage bloqué dans cette intégration. Connexion limitée à cette ouverture.' : '';
     addButton.hidden = connected;
     $('google-status').textContent = connected ? 'Connecté' : 'Non connecté';
     if (!connected) { gf.hidden = true; $('google-event-details').hidden = true; }
@@ -804,9 +806,51 @@ async function syncGoogle() {
     } catch(e) { if(ticket===generation) { $('google-error').textContent=e.message; if(!googleCalendar.isConnected()) resetGoogle(); } }
     finally { if(ticket===generation) busy=false; }
 }
-function resetGoogle(){ generation++; busy=false; googleEvents=[]; connectionUI(); renderSchedule(); }
-$('google-connect').onclick=async()=>{ $('google-connect').disabled=true; try { await googleCalendar.connect(); await loadCalendars(); closeForm(); connectionUI(); await syncGoogle(); } catch(e){ $('google-error').textContent=e.message; } finally { $('google-connect').disabled=false; } };
-$('google-disconnect').onclick=()=>{ if(writing)return; googleCalendar.disconnect(); resetGoogle(); };
+function resetGoogle(){
+    $('g-calendar').replaceChildren();
+    gf.reset();
+    editingGoogle = null;
+    generation++; busy=false; googleEvents=[]; connectionUI(); renderSchedule(); }
+$('google-connect').onclick = () => {
+    $('pairing').hidden = false;
+    $('pair-code').focus();
+};
+$('pair-cancel').onclick = () => {
+    $('pairing').reset();
+    $('pairing').hidden = true;
+};
+async function restoreGoogle() {
+    closeForm();
+    connectionUI();
+    renderConnectedSchedule();
+    await loadCalendars();
+    if (!googleCalendar.isConnected()) {
+        resetGoogle();
+        $('google-error').textContent = 'Session expirée. Clique sur Connecter.';
+        return;
+    }
+    await syncGoogle();
+}
+$('pairing').onsubmit = async e => {
+    e.preventDefault();
+    const button = $('pairing').querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+        await googleCalendar.connect($('pair-code').value.trim());
+        $('pair-cancel').click();
+        await restoreGoogle();
+    } catch (error) {
+        $('google-error').textContent = error.message;
+    } finally { button.disabled = false; }
+};
+$('google-disconnect').onclick = async () => {
+    if (writing) return;
+    writing = true;
+    try { await googleCalendar.disconnect(); }
+    catch { $('google-error').textContent = 'Déconnexion locale. Révocation serveur à vérifier.'; }
+    finally { writing = false; resetGoogle(); }
+};
 $('google-sync').onclick=()=>{if(!writing)syncGoogle();};
 function changeWeek(key){ if(writing)return; monday=key; googleEvents=[]; gf.hidden=true; renderConnectedSchedule(); syncGoogle(); }
 $('previous-week').onclick=()=>changeWeek(addDays(monday,-7));
@@ -853,9 +897,10 @@ gf.onsubmit=e=>{e.preventDefault();writeGoogle(()=>{const payload=eventPayload()
 $('g-delete').onclick=()=>{if(editingGoogle&&confirm(editingGoogle.recurringEventId?'Supprimer uniquement cette occurrence ?':'Supprimer cet événement Google ?'))writeGoogle(()=>googleCalendar.deleteEvent(editingGoogle.id,editingGoogle.etag));};
 setInterval(()=>{if(!googleCalendar.isConnected()){if(!$('google-tools').hidden)resetGoogle();}else if(!document.hidden&&!busy&&!writing)syncGoogle();},60000);
 refreshCourses(); connectionUI(); renderSchedule();
+if (googleCalendar.isConnected()) restoreGoogle();
 
 $('g-migrate').onclick=async()=>{
-    if(writing||!calendarWritable)return;
+    if(writing||!calendarWritable||!googleCalendar.isConnected())return;
     let saved;try{saved=JSON.parse(localStorage.getItem(storageKey));}catch{return;}
     if(!Array.isArray(saved)||!saved.length){alert('Aucun planning local enregistré.');return;}
     if(!confirm(`Importer ${saved.length} activités à partir de la semaine affichée, avec répétition hebdomadaire ?`))return;

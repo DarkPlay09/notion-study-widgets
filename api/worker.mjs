@@ -1,0 +1,158 @@
+const host = 'https://notion-study-api.loiccarlier45.workers.dev'
+const origin = 'https://darkplay09.github.io'
+const callback = host + '/oauth/callback'
+const headers = {
+  'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer',
+  'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  'X-Content-Type-Options':'nosniff',
+  'Access-Control-Allow-Origin':origin,
+  'Access-Control-Allow-Headers':'Authorization, Content-Type, If-Match',
+  'Access-Control-Allow-Methods':'GET, POST, PATCH, DELETE, OPTIONS'
+}
+const reply = (data,status=200) => Response.json(data,{status,headers})
+function check(ok,status=400) {
+  if (!ok) throw new Response(null,{status,headers})
+}
+export default {
+  async fetch(req,env) {
+    try {
+      const url = new URL(req.url)
+      check(url.origin===host,404)
+      if (url.pathname==='/health') {
+        await env.DB.prepare('SELECT id FROM sessions LIMIT 1').all()
+        return reply({ready:!!(env.GOOGLE_CLIENT_SECRET && env.OWNER_EMAIL && keyBytes(env).length===32)})
+      }
+      if (url.pathname.startsWith('/oauth/')) return await oauth(req,env,url)
+      check(req.headers.get('Origin')===origin,403)
+      if (req.method==='OPTIONS') return new Response(null,{status:204,headers})
+      return await api(req,env,url)
+    } catch(e) {
+      return e instanceof Response ? e : reply({error:'Service indisponible'},503)
+    }
+  },
+  async scheduled(_,env) {
+    await env.DB.prepare('DELETE FROM sessions WHERE expires<=?').bind(Date.now()).run()
+  }
+}
+
+const bytes = s => new TextEncoder().encode(s)
+const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)))
+const decode = s => Uint8Array.from(atob(s),c=>c.charCodeAt(0))
+const keyBytes = env => decode(env.TOKEN_KEY)
+const random = () => b64(crypto.getRandomValues(new Uint8Array(32))).replaceAll('+','-').replaceAll('/','_').slice(0,43)
+const digest = async s => b64(await crypto.subtle.digest('SHA-256',bytes(s)))
+async function vault(env,id,value,read=false) {
+  const key = await crypto.subtle.importKey('raw',keyBytes(env),'AES-GCM',false,['encrypt','decrypt'])
+  const raw = read ? decode(value) : null
+  const iv = read ? raw.slice(0,12) : crypto.getRandomValues(new Uint8Array(12))
+  const opts = {name:'AES-GCM',iv,additionalData:bytes(id)}
+  if(read) return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(opts,key,raw.slice(12))))
+  const data = await crypto.subtle.encrypt(opts,key,bytes(JSON.stringify(value)))
+  return b64([...iv,...new Uint8Array(data)])
+}
+async function issue(env,kind,data,seconds) {
+  const secret=random(), id=await digest(secret)
+  await env.DB.prepare('INSERT INTO sessions VALUES (?,?,?,?)')
+    .bind(id,kind,await vault(env,id,data),Date.now()+1000*seconds).run()
+  return secret
+}
+async function lookup(env,kind,secret) {
+  check(/^[\w-]{43}$/.test(secret||''),401)
+  const id=await digest(secret)
+  const sql=kind==='device'?'SELECT payload FROM sessions WHERE id=? AND kind=? AND expires>?':
+    'DELETE FROM sessions WHERE id=? AND kind=? AND expires>? RETURNING payload'
+  const row=await env.DB.prepare(sql).bind(id,kind,Date.now()).first()
+  check(row,401)
+  return {id,data:await vault(env,id,row.payload,true)}
+}
+
+const client_id='88919424108-jfvohk5d9ifn7qvbh2g9ef61sg3gl2r0.apps.googleusercontent.com'
+const scopes=['https://www.googleapis.com/auth/calendar.events','https://www.googleapis.com/auth/calendar.calendarlist.readonly']
+async function token(env,params) {
+  const r=await fetch('https://oauth2.googleapis.com/token',{
+    method:'POST',body:new URLSearchParams({client_id,client_secret:env.GOOGLE_CLIENT_SECRET,...params})
+  })
+  const body=await r.json()
+  check(r.ok && body.access_token,body.error==='invalid_grant'?401:502)
+  return {...body,until:Date.now()+body.expires_in*1000}
+}
+async function oauth(req,env,url) {
+  check(req.method==='GET',405)
+  if(url.pathname==='/oauth/start') {
+    const nonce=random()
+    const state=await issue(env,'state',{nonce},600)
+    const query=new URLSearchParams({client_id,state,redirect_uri:callback,response_type:'code',
+      scope:['openid','email',...scopes].join(' '),access_type:'offline',prompt:'consent'})
+    return new Response(null,{status:302,headers:{...headers,
+      Location:'https://accounts.google.com/o/oauth2/v2/auth?'+query,
+      'Set-Cookie':'__Host-study='+nonce+'; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=600'}})
+  }
+  check(url.pathname==='/oauth/callback',404)
+  const q=url.searchParams
+  const {data}=await lookup(env,'state',q.get('state'))
+  check((req.headers.get('Cookie')||'').split(/; */).includes('__Host-study='+data.nonce),403)
+  if(!q.get('code')) return reply({error:'Autorisation annulée'},400)
+  const t=await token(env,{code:q.get('code'),grant_type:'authorization_code',redirect_uri:callback})
+  if(!t.refresh_token || !scopes.every(s=>t.scope?.split(' ').includes(s)))
+    return reply({error:'Autorise les deux accès Agenda puis recommence.'},403)
+  const profile=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{
+    headers:{Authorization:'Bearer '+t.access_token}
+  })
+  const user=await profile.json()
+  if(!profile.ok || user.email_verified!==true || !user.email ||
+    user.email.toLowerCase()!==env.OWNER_EMAIL.trim().toLowerCase())
+    return reply({error:'Compte non autorisé'},403)
+  const code=await issue(env,'pair',t,300)
+  return new Response(`<!doctype html><meta charset="utf-8"><title>Planning</title>
+    <h1>Associer ton planning</h1><p>Copie ce code dans ton widget personnel sous 5 minutes.</p>
+    <input readonly size="48" value="${code}"><p>Ne partage jamais ce code. Ferme cet onglet après utilisation.</p>`,
+    {headers:{...headers,'Content-Type':'text/html; charset=utf-8','Set-Cookie':'__Host-study=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'}})
+}
+
+async function api(req,env,url) {
+  const path=url.pathname
+  if(path==='/pair' && req.method==='POST') {
+    const {data}=await lookup(env,'pair',(await req.json()).code)
+    return reply({session:await issue(env,'device',data,30*86400)})
+  }
+  const secret=req.headers.get('Authorization')?.match(/^Bearer ([\w-]+)$/)?.[1]
+  const session=await lookup(env,'device',secret)
+  if(path==='/logout' && req.method==='POST') {
+    await env.DB.prepare('DELETE FROM sessions WHERE id=?').bind(session.id).run()
+    return reply({ok:true})
+  }
+  return calendar(req,env,url,session)
+}
+
+async function calendar(req,env,url,{id,data}) {
+  const path=url.pathname, method=req.method
+  const list=path==='/users/me/calendarList'
+  const match=path.match(/^\/calendars\/([^/]+)\/events(?:\/([\w-]+))?$/)
+  check(list ? method==='GET' : match && (match[2]?['GET','DELETE','PATCH']:['GET','POST']).includes(method),404)
+  if(match) check(!/[\/\\\x00-\x1f]/.test(decodeURIComponent(match[1])))
+  const allowed=['timeMin','timeMax','singleEvents','orderBy','showDeleted','timeZone','maxResults','pageToken','minAccessRole']
+  for(const name of url.searchParams.keys()) check(allowed.includes(name))
+  const body=['POST','PATCH'].includes(method)?await req.text():undefined
+  if(body) {
+    check(body.length<100000,413)
+    const event=JSON.parse(body)
+    check(Object.keys(event).every(k=>['id','summary','location','description','start','end','colorId','recurrence'].includes(k)))
+  }
+  async function refresh() {
+    const t=await token(env,{grant_type:'refresh_token',refresh_token:data.refresh_token})
+    data={...t,refresh_token:t.refresh_token||data.refresh_token}
+    const result=await env.DB.prepare("UPDATE sessions SET payload=? WHERE id=? AND expires>?")
+      .bind(await vault(env,id,data),id,Date.now()).run()
+    check(result.meta.changes,401)
+  }
+  const send=()=>{
+    const h=new Headers({'Content-Type':'application/json',Authorization:'Bearer '+data.access_token})
+    if(req.headers.has('If-Match')) h.set('If-Match',req.headers.get('If-Match'))
+    return fetch('https://www.googleapis.com/calendar/v3'+path+url.search,{method,headers:h,body,redirect:'error'})
+  }
+  const expired=Date.now()+90000>=data.until
+  if(expired) await refresh()
+  let r=await send()
+  if(r.status===401 && !expired) {await refresh();r=await send()}
+  return new Response(r.body,{status:r.status,headers:{...headers,'Content-Type':'application/json'}})
+}
