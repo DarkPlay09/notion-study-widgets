@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="schedule.css">
 
     <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-    <script defer src="schedule.js"></script>
+    <script type="module" src="schedule.js"></script>
 </head>
 <body>
 
@@ -29,6 +29,47 @@
                 <i data-lucide="calendar-days"></i>
             </button>
         </header>
+
+
+<div class="google-connection">
+
+    <div class="google-connection-icon">
+        <i data-lucide="calendar-days"></i>
+    </div>
+
+    <div class="google-connection-info">
+
+        <strong>Google Agenda</strong>
+
+        <span id="google-status" role="status">
+            Non connecté
+        </span>
+
+    </div>
+
+    <button id="google-connect"
+            class="google-button">
+        Connecter
+    </button>
+
+    <button id="google-sync"
+            class="icon-button"
+            aria-label="Actualiser les événements"
+            hidden>
+        <i data-lucide="refresh-cw"></i>
+    </button>
+
+    <button id="google-disconnect"
+            class="icon-button"
+            aria-label="Déconnecter Google Agenda"
+            hidden>
+        <i data-lucide="log-out"></i>
+    </button>
+
+</div>
+
+<p id="google-error" role="alert"></p>
+
 
         <div class="schedule-container">
             <div id="schedule-grid" class="schedule-grid"></div>

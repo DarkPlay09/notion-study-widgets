@@ -1,4 +1,4 @@
-
+import { googleCalendar } from './google-calendar.js';
 const storageKey = 'dark-academia-schedule';
 const settingsKey = 'dark-academia-schedule-settings';
 const coursesKey = 'dark-academia-courses';
@@ -753,3 +753,142 @@ window.addEventListener('focus', refreshCourses);
 
 refreshCourses();
 renderSchedule();
+
+
+const googleConnectButton =
+    document.getElementById('google-connect');
+
+const googleDisconnectButton =
+    document.getElementById('google-disconnect');
+
+const googleSyncButton =
+    document.getElementById('google-sync');
+
+const googleStatus =
+    document.getElementById('google-status');
+
+const googleError =
+    document.getElementById('google-error');
+
+let googleEvents = [];
+
+function getCurrentWeek() {
+    const start = new Date();
+
+    start.setHours(0, 0, 0, 0);
+
+    const day = (start.getDay() + 6) % 7;
+
+    start.setDate(start.getDate() - day);
+
+    const end = new Date(start);
+
+    end.setDate(end.getDate() + 7);
+
+    return { start, end };
+}
+
+function updateGoogleConnection() {
+    const connected = googleCalendar.isConnected();
+
+    googleConnectButton.hidden = connected;
+    googleDisconnectButton.hidden = !connected;
+    googleSyncButton.hidden = !connected;
+
+    googleStatus.textContent = connected
+        ? 'Connecté à Google Agenda'
+        : 'Non connecté';
+
+    googleStatus.classList.toggle(
+        'connected',
+        connected
+    );
+}
+
+async function synchronizeGoogleEvents() {
+    googleError.textContent = '';
+    googleSyncButton.disabled = true;
+
+    try {
+        googleStatus.textContent = 'Synchronisation...';
+
+        const { start, end } = getCurrentWeek();
+
+        googleEvents = await googleCalendar.getEvents(
+            start,
+            end
+        );
+
+        googleStatus.textContent =
+            `${googleEvents.length} événement(s) cette semaine`;
+
+        console.table(
+            googleEvents.map(event => ({
+                id: event.id,
+                title: event.summary,
+                start: event.start?.dateTime ||
+                    event.start?.date,
+                end: event.end?.dateTime ||
+                    event.end?.date
+            }))
+        );
+
+    } catch (error) {
+        googleError.textContent = error.message;
+
+        updateGoogleConnection();
+
+    } finally {
+        googleSyncButton.disabled = false;
+    }
+}
+
+googleConnectButton.addEventListener(
+    'click',
+    async () => {
+        googleError.textContent = '';
+        googleConnectButton.disabled = true;
+
+        try {
+            await googleCalendar.connect();
+
+            updateGoogleConnection();
+
+            await synchronizeGoogleEvents();
+
+        } catch (error) {
+            googleError.textContent = error.message;
+
+            updateGoogleConnection();
+
+        } finally {
+            googleConnectButton.disabled = false;
+        }
+    }
+);
+
+googleDisconnectButton.addEventListener(
+    'click',
+    () => {
+        googleCalendar.disconnect();
+
+        googleEvents = [];
+
+        googleError.textContent = '';
+
+        updateGoogleConnection();
+    }
+);
+
+googleSyncButton.addEventListener(
+    'click',
+    synchronizeGoogleEvents
+);
+
+setInterval(() => {
+    if (!googleCalendar.isConnected()) {
+        updateGoogleConnection();
+    }
+}, 15000);
+
+updateGoogleConnection();
