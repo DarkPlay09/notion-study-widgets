@@ -1,4 +1,14 @@
 import { googleCalendar } from './google-calendar.js';
+
+import {
+    dateKey,
+    addDays,
+    getMonday,
+    zonedMidnight,
+    formatWeek,
+    formatEventTime,
+    renderGoogleSchedule
+} from './google-view.js';
 const storageKey = 'dark-academia-schedule';
 const settingsKey = 'dark-academia-schedule-settings';
 const coursesKey = 'dark-academia-courses';
@@ -464,6 +474,14 @@ function updateStatistics() {
 }
 
 function renderSchedule() {
+    if (googleCalendar.isConnected()) {
+        renderConnectedSchedule();
+        return;
+    }
+
+    grid.className = 'schedule-grid';
+    grid.style.removeProperty('--timeline-height');
+
     grid.replaceChildren();
 
     const dayCount = showWeekend ? 7 : 5;
@@ -751,144 +769,104 @@ window.addEventListener('storage', event => {
 
 window.addEventListener('focus', refreshCourses);
 
-refreshCourses();
-renderSchedule();
 
-
-const googleConnectButton =
-    document.getElementById('google-connect');
-
-const googleDisconnectButton =
-    document.getElementById('google-disconnect');
-
-const googleSyncButton =
-    document.getElementById('google-sync');
-
-const googleStatus =
-    document.getElementById('google-status');
-
-const googleError =
-    document.getElementById('google-error');
-
-let googleEvents = [];
-
-function getCurrentWeek() {
-    const start = new Date();
-
-    start.setHours(0, 0, 0, 0);
-
-    const day = (start.getDay() + 6) % 7;
-
-    start.setDate(start.getDate() - day);
-
-    const end = new Date(start);
-
-    end.setDate(end.getDate() + 7);
-
-    return { start, end };
-}
-
-function updateGoogleConnection() {
+const $ = id => document.getElementById(id);
+let monday = getMonday(), googleEvents = [], generation = 0, busy = false, writing = false, editingGoogle = null;
+const gf = $('google-form');
+function connectionUI() {
     const connected = googleCalendar.isConnected();
-
-    googleConnectButton.hidden = connected;
-    googleDisconnectButton.hidden = !connected;
-    googleSyncButton.hidden = !connected;
-
-    googleStatus.textContent = connected
-        ? 'Connecté à Google Agenda'
-        : 'Non connecté';
-
-    googleStatus.classList.toggle(
-        'connected',
-        connected
-    );
+    for (const id of ['google-sync','google-disconnect','week-navigation','google-tools']) $(id).hidden = !connected;
+    $('google-connect').hidden = connected;
+    addButton.hidden = connected;
+    $('google-status').textContent = connected ? 'Connecté' : 'Non connecté';
+    if (!connected) { gf.hidden = true; $('google-event-details').hidden = true; }
 }
-
-async function synchronizeGoogleEvents() {
-    googleError.textContent = '';
-    googleSyncButton.disabled = true;
-
+function renderConnectedSchedule() {
+    $('week-label').textContent = formatWeek(monday);
+    const stats = renderGoogleSchedule({grid, events:googleEvents, monday, showWeekend, onEventClick:openGoogleForm, onSlotClick:(day,time)=>openGoogleForm(null,day,time)});
+    weeklyHours.textContent = `${Math.round(stats.minutes/60*10)/10} h planifiées`;
+    weeklyEvents.textContent = `${stats.count} événement(s)`;
+    weekendButton.setAttribute('aria-pressed', String(showWeekend));
+    weekendButton.classList.toggle('active',showWeekend);
+    refreshIcons();
+}
+async function syncGoogle() {
+    if (!googleCalendar.isConnected()) return;
+    const ticket = ++generation;
+    busy = true;
+    $('google-error').textContent = '';
     try {
-        googleStatus.textContent = 'Synchronisation...';
-
-        const { start, end } = getCurrentWeek();
-
-        googleEvents = await googleCalendar.getEvents(
-            start,
-            end
-        );
-
-        googleStatus.textContent =
-            `${googleEvents.length} événement(s) cette semaine`;
-
-        console.table(
-            googleEvents.map(event => ({
-                id: event.id,
-                title: event.summary,
-                start: event.start?.dateTime ||
-                    event.start?.date,
-                end: event.end?.dateTime ||
-                    event.end?.date
-            }))
-        );
-
-    } catch (error) {
-        googleError.textContent = error.message;
-
-        updateGoogleConnection();
-
-    } finally {
-        googleSyncButton.disabled = false;
-    }
+        const result = await googleCalendar.getEvents(zonedMidnight(monday),zonedMidnight(addDays(monday,7)));
+        if(ticket !== generation || !googleCalendar.isConnected()) return;
+        googleEvents = result.filter(e=>e.status !== 'cancelled');
+        renderConnectedSchedule();
+        $('google-status').textContent = 'Synchronisé à '+new Date().toLocaleTimeString('fr-BE');
+    } catch(e) { if(ticket===generation) { $('google-error').textContent=e.message; if(!googleCalendar.isConnected()) resetGoogle(); } }
+    finally { if(ticket===generation) busy=false; }
 }
+function resetGoogle(){ generation++; busy=false; googleEvents=[]; connectionUI(); renderSchedule(); }
+$('google-connect').onclick=async()=>{ $('google-connect').disabled=true; try { await googleCalendar.connect(); await loadCalendars(); closeForm(); connectionUI(); await syncGoogle(); } catch(e){ $('google-error').textContent=e.message; } finally { $('google-connect').disabled=false; } };
+$('google-disconnect').onclick=()=>{ if(writing)return; googleCalendar.disconnect(); resetGoogle(); };
+$('google-sync').onclick=()=>{if(!writing)syncGoogle();};
+function changeWeek(key){ if(writing)return; monday=key; googleEvents=[]; gf.hidden=true; renderConnectedSchedule(); syncGoogle(); }
+$('previous-week').onclick=()=>changeWeek(addDays(monday,-7));
+$('next-week').onclick=()=>changeWeek(addDays(monday,7));
+$('current-week').onclick=()=>changeWeek(getMonday());
+function localDateTime(value){
+    const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value)).map(p=>[p.type,p.value]));
+    return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+function openGoogleForm(event=null, day=monday, time='09:00'){
+    if(writing||!calendarWritable)return;
+    editingGoogle=event; $('g-repeat').value=''; $('g-repeat').disabled=!!event;
+    $('g-all').checked=!!event?.start?.date;
+    $('g-start').type=$('g-end').type=$('g-all').checked?'date':'datetime-local';
+    $('g-title').value=event?.summary||''; $('g-color').value=event?.colorId||'';
+    $('g-start').value=event?.start?.date || (event?.start?.dateTime?localDateTime(event.start.dateTime):day+'T'+time);
+    $('g-end').value=event?.end?.date || (event?.end?.dateTime?localDateTime(event.end.dateTime):day+'T'+time);
+    if(!event){ const d=new Date(day+'T'+time+'Z'); d.setUTCMinutes(d.getUTCMinutes()+60); $('g-end').value=d.toISOString().slice(0,16); }
+    $('g-location').value=event?.location||''; $('g-description').value=event?.description||'';
+    $('g-delete').hidden=!event; $('g-error').textContent=''; gf.hidden=false; $('g-title').focus();
+}
+$('google-add').onclick=()=>openGoogleForm();
+$('g-cancel').onclick=()=>{if(!writing)gf.hidden=true;};
+$('g-all').onchange=()=>{for(const id of ['g-start','g-end']){const el=$(id),v=el.value;el.type=$('g-all').checked?'date':'datetime-local';el.value=$('g-all').checked?v.slice(0,10):v+'T09:00';}};
+let calendarWritable=true;
+async function loadCalendars(){
+    googleCalendar.calendarId='primary'; calendarWritable=true; $('google-add').disabled=false; $('g-migrate').disabled=false;
+    const select=$('g-calendar'); select.replaceChildren(new Option('Principal','primary'));
+    try { for(const c of await googleCalendar.listCalendars()){if(c.primary)continue;const o=new Option(c.summaryOverride||c.summary,c.id);o.dataset.role=c.accessRole;select.add(o);} } catch(e){$('google-error').textContent='Liste des agendas indisponible : '+e.message;}
+}
+$('g-calendar').onchange=()=>{if(writing){$('g-calendar').value=googleCalendar.calendarId;return;}googleCalendar.calendarId=$('g-calendar').value;calendarWritable=!['reader','freeBusyReader'].includes($('g-calendar').selectedOptions[0]?.dataset.role);$('google-add').disabled=!calendarWritable; $('g-migrate').disabled=!calendarWritable;gf.hidden=true;googleEvents=[];renderConnectedSchedule();syncGoogle();};
+function eventPayload(){
+    const a=$('g-start').value,b=$('g-end').value,all=$('g-all').checked;
+    if(!a||!b||b<=a||!$('g-title').value.trim())throw Error('Vérifie le titre et les dates.');
+    const boundary=v=>all?{date:v}:{dateTime:v+':00',timeZone:'Europe/Brussels'};
+    return {...(!editingGoogle && $('g-repeat').value ? {recurrence:['RRULE:FREQ='+$('g-repeat').value]} : {}),colorId:$('g-color').value||null,summary:$('g-title').value.trim(),start:boundary(a),end:boundary(b),location:$('g-location').value,description:$('g-description').value};
+}
+async function writeGoogle(action){
+    if(writing||!calendarWritable)return; writing=true; $('g-error').textContent='';
+    const controls=[...gf.querySelectorAll('button')]; controls.forEach(b=>b.disabled=true);
+    try { await action(); gf.hidden=true; await syncGoogle(); } catch(e){$('g-error').textContent=e.message;} finally{writing=false;controls.forEach(b=>b.disabled=false);}
+}
+gf.onsubmit=e=>{e.preventDefault();writeGoogle(()=>{const payload=eventPayload();return editingGoogle?googleCalendar.updateEvent(editingGoogle.id,payload,editingGoogle.etag):googleCalendar.createEvent(payload);});};
+$('g-delete').onclick=()=>{if(editingGoogle&&confirm(editingGoogle.recurringEventId?'Supprimer uniquement cette occurrence ?':'Supprimer cet événement Google ?'))writeGoogle(()=>googleCalendar.deleteEvent(editingGoogle.id,editingGoogle.etag));};
+setInterval(()=>{if(!googleCalendar.isConnected()){if(!$('google-tools').hidden)resetGoogle();}else if(!document.hidden&&!busy&&!writing)syncGoogle();},60000);
+refreshCourses(); connectionUI(); renderSchedule();
 
-googleConnectButton.addEventListener(
-    'click',
-    async () => {
-        googleError.textContent = '';
-        googleConnectButton.disabled = true;
+$('g-migrate').onclick=async()=>{
+    if(writing||!calendarWritable)return;
+    let saved;try{saved=JSON.parse(localStorage.getItem(storageKey));}catch{return;}
+    if(!Array.isArray(saved)||!saved.length){alert('Aucun planning local enregistré.');return;}
+    if(!confirm(`Importer ${saved.length} activités à partir de la semaine affichée, avec répétition hebdomadaire ?`))return;
+    writing=true; const calendar=googleCalendar.calendarId; let count=0;
+    try{for(const e of saved){
+        const day=addDays(monday,Number(e.day));
+        const bytes=new TextEncoder().encode('dark-academia:'+e.id+':'+monday);
+        const hash=await crypto.subtle.digest('SHA-256',bytes);
+        const id=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+        try{await googleCalendar.createEvent({id,summary:e.name,location:e.room||'',start:{dateTime:day+'T'+e.start+':00',timeZone:'Europe/Brussels'},end:{dateTime:day+'T'+e.end+':00',timeZone:'Europe/Brussels'},recurrence:['RRULE:FREQ=WEEKLY']});count++;}catch(err){if(err.status!==409)throw err;}
+    }alert(`${count} activités importées. Le planning local est conservé.`);}catch(e){$('google-error').textContent=`Import partiel (${count}) : ${e.message}`;}finally{writing=false;const message=$('google-error').textContent;await syncGoogle();if(message)$('google-error').textContent=message;}
+};
 
-        try {
-            await googleCalendar.connect();
-
-            updateGoogleConnection();
-
-            await synchronizeGoogleEvents();
-
-        } catch (error) {
-            googleError.textContent = error.message;
-
-            updateGoogleConnection();
-
-        } finally {
-            googleConnectButton.disabled = false;
-        }
-    }
-);
-
-googleDisconnectButton.addEventListener(
-    'click',
-    () => {
-        googleCalendar.disconnect();
-
-        googleEvents = [];
-
-        googleError.textContent = '';
-
-        updateGoogleConnection();
-    }
-);
-
-googleSyncButton.addEventListener(
-    'click',
-    synchronizeGoogleEvents
-);
-
-setInterval(() => {
-    if (!googleCalendar.isConnected()) {
-        updateGoogleConnection();
-    }
-}, 15000);
-
-updateGoogleConnection();
+window.addEventListener('focus',()=>{if(googleCalendar.isConnected()&&!busy&&!writing)syncGoogle();});

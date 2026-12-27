@@ -3,6 +3,7 @@ import { GOOGLE_CONFIG } from './config.js';
 
 class GoogleCalendarService {
     constructor() {
+        this.calendarId = GOOGLE_CONFIG.calendarId;
         this.tokenClient = null;
         this.accessToken = null;
         this.expiresAt = 0;
@@ -114,10 +115,9 @@ class GoogleCalendarService {
                 .json()
                 .catch(() => null);
 
-            throw new Error(
-                error?.error?.message ||
-                `Erreur Google API : ${response.status}`
-            );
+            const failure = new Error(error?.error?.message || `Erreur Google API : ${response.status}`);
+            failure.status = response.status;
+            throw failure;
         }
 
         if (response.status === 204) {
@@ -127,9 +127,14 @@ class GoogleCalendarService {
         return response.json();
     }
 
+    async listCalendars() {
+        const items=[]; let token;
+        do { const p=new URLSearchParams({minAccessRole:'reader'}); if(token)p.set('pageToken',token); const r=await this.request('/users/me/calendarList?'+p); items.push(...(r.items||[])); token=r.nextPageToken; } while(token);
+        return items;
+    }
     getCalendarPath() {
         const calendarId = encodeURIComponent(
-            GOOGLE_CONFIG.calendarId
+            this.calendarId
         );
 
         return `/calendars/${calendarId}/events`;

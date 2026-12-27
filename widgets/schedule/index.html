@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="schedule.css">
 
     <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://accounts.google.com/gsi/client"></script>
     <script type="module" src="schedule.js"></script>
 </head>
 <body>
@@ -69,6 +70,76 @@
 </div>
 
 <p id="google-error" role="alert"></p>
+<div id="google-tools" hidden><label>Agenda <select id="g-calendar"><option value="primary">Principal</option></select></label> <button id="g-migrate" class="today-button">Importer le planning local</button> <button id="google-add" class="today-button">Ajouter un événement Google</button></div>
+<form id="google-form" class="event-form" hidden>
+<h3>Événement Google</h3>
+<label>Titre<input id="g-title" required></label>
+<label><input id="g-all" type="checkbox"> Toute la journée</label>
+<label>Début<input id="g-start" type="datetime-local" required></label>
+<label>Fin (exclusive pour une journée entière)<input id="g-end" type="datetime-local" required></label>
+<label>Lieu<input id="g-location"></label>
+<label>Description<textarea id="g-description"></textarea></label>
+<label>Répétition (nouvel événement)<select id="g-repeat"><option value="">Aucune</option><option value="DAILY">Chaque jour</option><option value="WEEKLY">Chaque semaine</option><option value="MONTHLY">Chaque mois</option></select></label><label>Couleur Google <select id="g-color"><option value="">Par défaut</option><option value="1">Lavande</option><option value="2">Sauge</option><option value="3">Raisin</option><option value="4">Flamant rose</option><option value="5">Banane</option><option value="6">Mandarine</option><option value="7">Paon</option><option value="8">Graphite</option><option value="9">Myrtille</option><option value="10">Basilic</option><option value="11">Tomate</option></select></label><p id="g-error" role="alert"></p>
+<div class="form-actions"><button type="button" id="g-delete" hidden>Supprimer</button><button type="button" id="g-cancel">Annuler</button><button type="submit" class="primary-button">Enregistrer</button></div></form>
+
+
+<div id="week-navigation"
+     class="week-navigation"
+     hidden>
+
+    <button id="previous-week"
+            class="icon-button"
+            aria-label="Semaine précédente">
+        <i data-lucide="chevron-left"></i>
+    </button>
+
+    <span id="week-label"></span>
+
+    <button id="next-week"
+            class="icon-button"
+            aria-label="Semaine suivante">
+        <i data-lucide="chevron-right"></i>
+    </button>
+
+    <button id="current-week"
+            class="today-button">
+        Aujourd'hui
+    </button>
+
+</div>
+
+<div id="google-event-details"
+     class="google-event-details"
+     hidden>
+
+    <div class="details-header">
+
+        <h3 id="google-event-title"></h3>
+
+        <button id="close-google-details"
+                class="icon-button"
+                aria-label="Fermer">
+            <i data-lucide="x"></i>
+        </button>
+
+    </div>
+
+    <p id="google-event-time"></p>
+
+    <p id="google-event-location"></p>
+
+    <p id="google-event-description"></p>
+
+    <a id="open-google-event"
+       class="today-button"
+       target="_blank"
+       rel="noopener noreferrer"
+       hidden>
+        Ouvrir dans Google Agenda
+    </a>
+
+</div>
+
 
 
         <div class="schedule-container">
