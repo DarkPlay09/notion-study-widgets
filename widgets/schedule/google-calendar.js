@@ -70,13 +70,21 @@ class GoogleCalendarService {
         return `/calendars/${calendarId}/events`;
     }
 
-    async getEvents(startDate, endDate) {
+    async getLabels() {
+        const path = '/calendars/' + encodeURIComponent(this.calendarId);
+        const info = await this.request(path);
+        return info.labelProperties?.eventLabels || [];
+    }
+
+    async getEvents(startDate, endDate, labels = false) {
+        const path = this.getCalendarPath();
         const events = [];
 
         let pageToken = null;
 
         do {
             const params = new URLSearchParams({
+                ...(labels ? {eventLabelVersion: "1"} : {}),
                 timeMin: startDate.toISOString(),
                 timeMax: endDate.toISOString(),
                 singleEvents: 'true',
@@ -91,7 +99,7 @@ class GoogleCalendarService {
             }
 
             const response = await this.request(
-                `${this.getCalendarPath()}?${params}`
+                `${path}?${params}`
             );
 
             events.push(...(response.items || []));
@@ -112,7 +120,7 @@ class GoogleCalendarService {
 
     async createEvent(event) {
         return this.request(
-            this.getCalendarPath(),
+            this.getCalendarPath() + ('eventLabelId' in event ? '?eventLabelVersion=1' : ''),
             {
                 method: 'POST',
                 body: JSON.stringify(event)
@@ -123,7 +131,7 @@ class GoogleCalendarService {
     async updateEvent(eventId, changes, etag = null) {
         return this.request(
             `${this.getCalendarPath()}/` +
-            encodeURIComponent(eventId),
+            encodeURIComponent(eventId) + ('eventLabelId' in changes ? '?eventLabelVersion=1' : ''),
             {
                 method: 'PATCH',
 

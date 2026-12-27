@@ -710,3 +710,73 @@ button[hidden] {
 #pair-code { width: 100%; box-sizing: border-box; padding: 8px; }
 #device-info { font-size: 11px; color: var(--gold, #b49a72); }
 .google-connection { flex-wrap: wrap; }
+
+#palette-note {
+    margin: 0 0 8px;
+    color: var(--gold, #cead86);
+    font: 12px/1.5 system-ui, sans-serif;
+}
+#palette-note:empty { display: none; }
+.google-schedule-grid {
+    --hour: 56px;
+    grid-template-columns: 61px repeat(var(--day-count), minmax(0, 1fr));
+    min-width: 846px;
+    font-family: system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.google-schedule-grid.with-weekend { min-width: 1160px; }
+.google-day-header { min-height: 52px; gap: 2px; }
+.google-day-name { font: 600 11px/15px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .07em; }
+.google-day-number { font-size: 20px; }
+.google-hour-label {
+    padding: 3px 8px 0 0;
+    font: 500 12px/16px system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: #d3c7b5;
+}
+.google-day-column {
+    background-image: linear-gradient(to top, var(--border, #423932) 1px, transparent 1px),
+                      linear-gradient(to top, #c0aa8c14 1px, transparent 1px);
+    background-size: 100% var(--hour), 100% calc(var(--hour) / 2);
+}
+.google-schedule-grid .google-event,
+.google-schedule-grid .all-day-event {
+    box-sizing: border-box;
+    background: var(--event-color);
+    background: color-mix(in srgb, var(--event-color) 25%, #fffaf6);
+    color: #301f1f;
+    border: 0;
+    border-left: 4px solid var(--event-color);
+    border-radius: 5px;
+    padding: 3px 8px;
+    gap: 1px;
+    font: 600 13px/16px system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    min-height: 0;
+    container-type: inline-size;
+}
+.google-schedule-grid :is(.google-event,.all-day-event):hover { filter: brightness(.96); }
+.google-schedule-grid :is(.google-event,.all-day-event):focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.google-event :is(.google-event-title,.google-event-time,.google-event-location) {
+    font: inherit;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: inherit;
+    opacity: 1;
+}
+.google-event .google-event-time {
+    font: 500 12px/16px system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+.google-event .google-event-location { font-size: 11px; font-weight: 400; }
+.google-event.compact { flex-direction: row; align-items: center; padding: 0 6px; gap: 4px; }
+.google-event.compact .google-event-title { width: auto; flex: 1; font-size: 12px; }
+.google-event.compact .google-event-time { flex: none; font-size: 11px; }
+.google-event.tiny :is(.google-event-title,.google-event-time) { font-size: 10px; line-height: 11px; }
+@container (max-width: 114px) {
+    .compact .google-event-time { display: none; }
+}

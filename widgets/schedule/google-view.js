@@ -3,21 +3,27 @@ import { GOOGLE_CONFIG } from './config.js';
 
 const timeZone = GOOGLE_CONFIG.timeZone;
 
-const hourHeight = 44;
+const hourHeight = 56;
+const standard = ['','#7986cb','#33b679','#8e24aa','#e67c73','#f6bf26',
+    '#f4511e','#039be5','#616161','#3f51b5','#0b8043','#d50000'];
 
-const googleColors = {
-    '1': '#51463B',
-    '2': '#494B36',
-    '3': '#625064',
-    '4': '#80564D',
-    '5': '#80664D',
-    '6': '#72533D',
-    '7': '#405B58',
-    '8': '#45433D',
-    '9': '#46536A',
-    '10': '#536044',
-    '11': '#70423D'
-};
+const samples = [
+    [/colruyt|haccourt/i,'#8c4045'],
+    [/réveil|sommeil/i,'#ebc5b4'],
+    [/transport/i,'#c2948d'],
+    [/repas|déjeuner|dîner|souper/i,'#d99b74'],
+    [/cours/i,'#cc7a5d'],
+    [/projet intégré|révisions|bibliothèque/i,'#bb6353'],
+    [/temps libre|temps avec/i,'#d3a3a1'],
+    [/sorties|loisirs/i,'#b56a7a']
+];
+
+export function eventAccent(event) {
+    const valid = color => /^#[0-9a-f]{6}$/i.test(color || '') ? color : null;
+    const inferred = event.previewPalette && samples.find(([test]) => test.test(event.summary || ''));
+    return valid(event.labelColor) || valid(standard[event.colorId]) ||
+        (inferred && inferred[1]) || valid(event.calendarColor) || '#c08c64';
+}
 
 const dateFormatter = new Intl.DateTimeFormat('en-CA', {
     timeZone,
@@ -143,34 +149,6 @@ function formatMinutes(minutes) {
 
     return `${String(hours).padStart(2, '0')}:` +
         String(rest).padStart(2, '0');
-}
-
-function getCourseColor(event) {
-    try {
-        const courses = JSON.parse(
-            localStorage.getItem('dark-academia-courses')
-        );
-
-        if (!Array.isArray(courses)) return null;
-
-        const course = courses.find(item =>
-            item.name?.trim().toLowerCase() ===
-            event.summary?.trim().toLowerCase()
-        );
-
-        return /^#[0-9a-f]{6}$/i.test(course?.color || '')
-            ? course.color
-            : null;
-
-    } catch {
-        return null;
-    }
-}
-
-function getEventColor(event) {
-    return getCourseColor(event) ||
-        googleColors[event.colorId] ||
-        '#60432E';
 }
 
 function createElement(tag, className, text = '') {
@@ -332,7 +310,7 @@ function createAllDayEvent(event, onEventClick) {
 
     button.style.setProperty(
         '--event-color',
-        getEventColor(event)
+        eventAccent(event)
     );
 
     button.title = event.summary || 'Sans titre';
@@ -378,7 +356,7 @@ function createTimedEvent(
 
     button.style.setProperty(
         '--event-color',
-        getEventColor(event)
+        eventAccent(event)
     );
 
     const title = event.summary || 'Sans titre';
@@ -386,33 +364,15 @@ function createTimedEvent(
     const time = `${formatMinutes(start)} – ` +
         formatMinutes(end);
 
-    button.append(
-        createElement(
-            'span',
-            'google-event-title',
-            title
-        )
-    );
-
-    if (height >= 30) {
-        button.append(
-            createElement(
-                'span',
-                'google-event-time',
-                time
-            )
-        );
+    const compact = height < 42;
+    button.classList.toggle('compact', compact);
+    button.classList.toggle('tiny', height < 19);
+    button.append(createElement('span','google-event-title',title),
+        createElement('span','google-event-time',time));
+    if (height >= 64 && event.location) {
+        button.append(createElement('span','google-event-location',event.location));
     }
-
-    if (height >= 55 && event.location) {
-        button.append(
-            createElement(
-                'span',
-                'google-event-location',
-                event.location
-            )
-        );
-    }
+    button.setAttribute('aria-label',[title,time,event.location].filter(Boolean).join(', '));
 
     button.title = [
         title,
@@ -437,6 +397,7 @@ export function renderGoogleSchedule({
     grid.replaceChildren();
 
     grid.className = 'google-schedule-grid';
+    grid.style.setProperty('--hour',hourHeight+'px');
 
     const dayCount = showWeekend ? 7 : 5;
 
@@ -496,34 +457,36 @@ export function renderGoogleSchedule({
         grid.appendChild(createDayHeader(key));
     });
 
-    grid.appendChild(
-        createElement(
-            'div',
-            'all-day-label',
-            'Journée'
-        )
-    );
-
-    days.forEach(key => {
-        const column = createElement(
-            'div',
-            'all-day-column'
+    if (allDayEvents.some(e => days.some(day => occursOnDay(e,day)))) {
+        grid.appendChild(
+            createElement(
+                'div',
+                'all-day-label',
+                'Journée'
+            )
         );
-
-        allDayEvents
-            .filter(event => occursOnDay(event, key))
-            .forEach(event => {
-                column.appendChild(
-                    createAllDayEvent(
-                        event,
-                        onEventClick
-                    )
-                );
-            });
-
-        grid.appendChild(column);
-    });
-
+    
+        days.forEach(key => {
+            const column = createElement(
+                'div',
+                'all-day-column'
+            );
+    
+            allDayEvents
+                .filter(event => occursOnDay(event, key))
+                .forEach(event => {
+                    column.appendChild(
+                        createAllDayEvent(
+                            event,
+                            onEventClick
+                        )
+                    );
+                });
+    
+            grid.appendChild(column);
+        });
+    
+    }
     const timeColumn = createElement(
         'div',
         'google-time-column'

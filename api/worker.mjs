@@ -67,13 +67,38 @@ async function lookup(env,kind,secret) {
 }
 
 const client_id='88919424108-jfvohk5d9ifn7qvbh2g9ef61sg3gl2r0.apps.googleusercontent.com'
-const scopes=['https://www.googleapis.com/auth/calendar.events','https://www.googleapis.com/auth/calendar.calendarlist.readonly']
+const scopes=['https://www.googleapis.com/auth/calendar.calendars.readonly','https://www.googleapis.com/auth/calendar.events','https://www.googleapis.com/auth/calendar.calendarlist.readonly']
+function oauthFailure(type,status=502) {
+  const hints = new Map([
+    ['invalid_client','Vérifie GOOGLE_CLIENT_SECRET et le client Web associé dans Google Cloud.'],
+    ['missing_secret','Configure GOOGLE_CLIENT_SECRET en production.'],
+    ['invalid_grant','Autorisation expirée ou déjà utilisée. Relance la connexion.'],
+    ['invalid_request','Vérifie les paramètres de la demande OAuth.'],
+    ['redirect_uri_mismatch','Vérifie la redirection exacte vers '+callback],
+    ['unauthorized_client','Vérifie le type et les autorisations du client Web.'],
+    ['invalid_scope','Vérifie les autorisations Google Agenda.'],
+    ['temporarily_unavailable','Google est temporairement indisponible. Réessaie plus tard.'],
+    ['network_error','Connexion au service de jetons impossible. Réessaie plus tard.']
+  ])
+  const label=hints.has(type)?type:'token_exchange_failed'
+  const hint=hints.get(type)||'Réponse inattendue du service de jetons Google.'
+  throw new Response('Connexion Google interrompue • '+label+'\n\n'+hint+
+    '\n\nRepars de '+host+'/oauth/start dans un nouvel onglet. Ne recharge pas cette page.',{
+      status,headers:{...headers,'Content-Type':'text/plain; charset=utf-8'}
+    })
+}
+
 async function token(env,params) {
+  const secret=env.GOOGLE_CLIENT_SECRET?.trim()
+  if(!secret) oauthFailure('missing_secret',503)
   const r=await fetch('https://oauth2.googleapis.com/token',{
-    method:'POST',body:new URLSearchParams({client_id,client_secret:env.GOOGLE_CLIENT_SECRET,...params})
-  })
-  const body=await r.json()
-  check(r.ok && body.access_token,body.error==='invalid_grant'?401:502)
+    method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id,client_secret:secret,...params})
+  }).catch(()=>oauthFailure('network_error'))
+  const body=await r.json().catch(()=>null)
+  if(!r.ok || !body?.access_token) {
+    oauthFailure(body?.error,body?.error==='invalid_grant'?401:502)
+  }
   return {...body,until:Date.now()+body.expires_in*1000}
 }
 async function oauth(req,env,url) {
@@ -127,16 +152,18 @@ async function api(req,env,url) {
 async function calendar(req,env,url,{id,data}) {
   const path=url.pathname, method=req.method
   const list=path==='/users/me/calendarList'
+  const metadata=path.match(/^\/calendars\/([^/]+)$/)
   const match=path.match(/^\/calendars\/([^/]+)\/events(?:\/([\w-]+))?$/)
-  check(list ? method==='GET' : match && (match[2]?['GET','DELETE','PATCH']:['GET','POST']).includes(method),404)
+  check((list || metadata) ? method==='GET' : match && (match[2]?['GET','DELETE','PATCH']:['GET','POST']).includes(method),404)
+  if(metadata) check(!/[\/\\\x00-\x1f]/.test(decodeURIComponent(metadata[1])))
   if(match) check(!/[\/\\\x00-\x1f]/.test(decodeURIComponent(match[1])))
-  const allowed=['timeMin','timeMax','singleEvents','orderBy','showDeleted','timeZone','maxResults','pageToken','minAccessRole']
+  const allowed=['eventLabelVersion','timeMin','timeMax','singleEvents','orderBy','showDeleted','timeZone','maxResults','pageToken','minAccessRole']
   for(const name of url.searchParams.keys()) check(allowed.includes(name))
   const body=['POST','PATCH'].includes(method)?await req.text():undefined
   if(body) {
     check(body.length<100000,413)
     const event=JSON.parse(body)
-    check(Object.keys(event).every(k=>['id','summary','location','description','start','end','colorId','recurrence'].includes(k)))
+    check(Object.keys(event).every(k=>['id','summary','location','description','start','end','colorId','eventLabelId','recurrence'].includes(k)))
   }
   async function refresh() {
     const t=await token(env,{grant_type:'refresh_token',refresh_token:data.refresh_token})
@@ -145,14 +172,19 @@ async function calendar(req,env,url,{id,data}) {
       .bind(await vault(env,id,data),id,Date.now()).run()
     check(result.meta.changes,401)
   }
+  if(metadata) {
+    check(!url.search)
+    url.searchParams.set('fields','labelProperties')
+  }
   const send=()=>{
     const h=new Headers({'Content-Type':'application/json',Authorization:'Bearer '+data.access_token})
     if(req.headers.has('If-Match')) h.set('If-Match',req.headers.get('If-Match'))
-    return fetch('https://www.googleapis.com/calendar/v3'+path+url.search,{method,headers:h,body,redirect:'error'})
+    return fetch('https://www.googleapis.com/calendar/v3'+path+url.search,{method,headers:h,body,redirect:'manual'})
   }
   const expired=Date.now()+90000>=data.until
   if(expired) await refresh()
   let r=await send()
   if(r.status===401 && !expired) {await refresh();r=await send()}
+  if(r.status>=300 && r.status<400) return reply({error:'Redirection refusée'},502)
   return new Response(r.body,{status:r.status,headers:{...headers,'Content-Type':'application/json'}})
 }

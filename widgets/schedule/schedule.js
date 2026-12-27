@@ -786,11 +786,34 @@ function connectionUI() {
 function renderConnectedSchedule() {
     $('week-label').textContent = formatWeek(monday);
     const stats = renderGoogleSchedule({grid, events:googleEvents, monday, showWeekend, onEventClick:openGoogleForm, onSlotClick:(day,time)=>openGoogleForm(null,day,time)});
-    weeklyHours.textContent = `${Math.round(stats.minutes/60*10)/10} h planifiées`;
+    weeklyHours.textContent = `${Math.floor(stats.minutes/60)} h ${String(stats.minutes%60).padStart(2,'0')} planifiées`;
     weeklyEvents.textContent = `${stats.count} événement(s)`;
     weekendButton.setAttribute('aria-pressed', String(showWeekend));
     weekendButton.classList.toggle('active',showWeekend);
     refreshIcons();
+}
+const calendarPreference = 'study.preferredCalendar.v1';
+let palette = null;
+const standardOptions = Array.from($('g-color').options, option => [option.text, option.value]);
+let editingLabels = false;
+function editColor(event) {
+    const input = $('g-color');
+    editingLabels = Boolean(palette?.length);
+    const entries = editingLabels
+        ? [['Par défaut',''], ...palette.map(item=>[item.name || item.backgroundColor,item.id])]
+        : standardOptions;
+    input.replaceChildren(...entries.map(([name,id])=>new Option(name,id)));
+    const current = (editingLabels ? event?.eventLabelId : event?.colorId) || '';
+    if (current && !entries.some(([,id])=>id===current)) {
+        input.add(new Option('Couleur actuelle',current));
+    }
+    input.value = current;
+    input.dataset.initial = current;
+}
+function selectedColorChange() {
+    const input = $('g-color');
+    if (input.dataset.initial === input.value) return {};
+    return { [editingLabels ? 'eventLabelId' : 'colorId']: input.value || null };
 }
 async function syncGoogle() {
     if (!googleCalendar.isConnected()) return;
@@ -798,15 +821,39 @@ async function syncGoogle() {
     busy = true;
     $('google-error').textContent = '';
     try {
-        const result = await googleCalendar.getEvents(zonedMidnight(monday),zonedMidnight(addDays(monday,7)));
+        const selected = $('g-calendar').selectedOptions[0];
+        let labels = await googleCalendar.getLabels().catch(()=>null);
+        if (ticket !== generation || !googleCalendar.isConnected()) return;
+        const from = zonedMidnight(monday), to = zonedMidnight(addDays(monday,7));
+        let result;
+        try {
+            result = await googleCalendar.getEvents(from,to,Boolean(labels?.length));
+        } catch (error) {
+            if (ticket !== generation || !labels?.length || error.status !== 400) throw error;
+            labels = null;
+            result = await googleCalendar.getEvents(from,to);
+        }
         if(ticket !== generation || !googleCalendar.isConnected()) return;
-        googleEvents = result.filter(e=>e.status !== 'cancelled');
+        palette = labels;
+        const colors = new Map((labels || []).map(label=>[label.id,label.backgroundColor]));
+        const personal = selected?.text.trim().toLowerCase() === 'agenda personnel';
+        googleEvents = result.filter(e=>e.status !== 'cancelled').map(event=>({
+            ...event,
+            labelColor: colors.get(event.eventLabelId),
+            calendarColor: selected?.dataset.color,
+            previewPalette: personal && !labels?.length
+        }));
+        $('palette-note').textContent = labels === null
+            ? 'Palette de secours · Réassocie le widget pour lire les libellés Google.'
+            : personal && !labels.length ? 'Palette approximative · Aucun libellé reçu.' : '';
         renderConnectedSchedule();
         $('google-status').textContent = 'Synchronisé à '+new Date().toLocaleTimeString('fr-BE');
     } catch(e) { if(ticket===generation) { $('google-error').textContent=e.message; if(!googleCalendar.isConnected()) resetGoogle(); } }
     finally { if(ticket===generation) busy=false; }
 }
 function resetGoogle(){
+    $('palette-note').textContent='';
+    palette=null;
     $('g-calendar').replaceChildren();
     gf.reset();
     editingGoogle = null;
@@ -865,7 +912,7 @@ function openGoogleForm(event=null, day=monday, time='09:00'){
     editingGoogle=event; $('g-repeat').value=''; $('g-repeat').disabled=!!event;
     $('g-all').checked=!!event?.start?.date;
     $('g-start').type=$('g-end').type=$('g-all').checked?'date':'datetime-local';
-    $('g-title').value=event?.summary||''; $('g-color').value=event?.colorId||'';
+    $('g-title').value=event?.summary||''; editColor(event);
     $('g-start').value=event?.start?.date || (event?.start?.dateTime?localDateTime(event.start.dateTime):day+'T'+time);
     $('g-end').value=event?.end?.date || (event?.end?.dateTime?localDateTime(event.end.dateTime):day+'T'+time);
     if(!event){ const d=new Date(day+'T'+time+'Z'); d.setUTCMinutes(d.getUTCMinutes()+60); $('g-end').value=d.toISOString().slice(0,16); }
@@ -876,17 +923,50 @@ $('google-add').onclick=()=>openGoogleForm();
 $('g-cancel').onclick=()=>{if(!writing)gf.hidden=true;};
 $('g-all').onchange=()=>{for(const id of ['g-start','g-end']){const el=$(id),v=el.value;el.type=$('g-all').checked?'date':'datetime-local';el.value=$('g-all').checked?v.slice(0,10):v+'T09:00';}};
 let calendarWritable=true;
-async function loadCalendars(){
-    googleCalendar.calendarId='primary'; calendarWritable=true; $('google-add').disabled=false; $('g-migrate').disabled=false;
-    const select=$('g-calendar'); select.replaceChildren(new Option('Principal','primary'));
-    try { for(const c of await googleCalendar.listCalendars()){if(c.primary)continue;const o=new Option(c.summaryOverride||c.summary,c.id);o.dataset.role=c.accessRole;select.add(o);} } catch(e){$('google-error').textContent='Liste des agendas indisponible : '+e.message;}
+function applyCalendar() {
+    const option = $('g-calendar').selectedOptions[0];
+    googleCalendar.calendarId = option.value;
+    calendarWritable = ['writer','owner','writerWithoutPrivateAccess'].includes(option.dataset.role);
+    $('google-add').disabled = $('g-migrate').disabled = !calendarWritable;
+    palette = null;
+    $('palette-note').textContent = '';
+    gf.hidden = true;
+    googleEvents = [];
+    renderConnectedSchedule();
 }
-$('g-calendar').onchange=()=>{if(writing){$('g-calendar').value=googleCalendar.calendarId;return;}googleCalendar.calendarId=$('g-calendar').value;calendarWritable=!['reader','freeBusyReader'].includes($('g-calendar').selectedOptions[0]?.dataset.role);$('google-add').disabled=!calendarWritable; $('g-migrate').disabled=!calendarWritable;gf.hidden=true;googleEvents=[];renderConnectedSchedule();syncGoogle();};
+async function loadCalendars() {
+    const select = $('g-calendar');
+    select.replaceChildren(new Option('Principal','primary'));
+    try {
+        const calendars = await googleCalendar.listCalendars();
+        if (!googleCalendar.isConnected()) return;
+        for (const c of calendars) {
+            const option = c.primary ? select.options[0] : new Option(c.summaryOverride || c.summary,c.id);
+            option.dataset.role = c.accessRole;
+            option.dataset.color = c.backgroundColor || '';
+            if (!c.primary) select.add(option);
+        }
+        const options = Array.from(select.options);
+        const saved = readStorage(calendarPreference,null);
+        const target = options.find(o=>o.value===saved) ||
+            options.find(o=>o.text.trim().toLowerCase()==='agenda personnel');
+        if (target) select.value=target.value;
+    } catch (error) {
+        $('google-error').textContent=error.message;
+    }
+    if (googleCalendar.isConnected()) applyCalendar();
+}
+$('g-calendar').onchange=()=>{
+    if (writing) { $('g-calendar').value=googleCalendar.calendarId; return; }
+    applyCalendar();
+    saveStorage(calendarPreference,googleCalendar.calendarId);
+    syncGoogle();
+};
 function eventPayload(){
     const a=$('g-start').value,b=$('g-end').value,all=$('g-all').checked;
     if(!a||!b||b<=a||!$('g-title').value.trim())throw Error('Vérifie le titre et les dates.');
     const boundary=v=>all?{date:v}:{dateTime:v+':00',timeZone:'Europe/Brussels'};
-    return {...(!editingGoogle && $('g-repeat').value ? {recurrence:['RRULE:FREQ='+$('g-repeat').value]} : {}),colorId:$('g-color').value||null,summary:$('g-title').value.trim(),start:boundary(a),end:boundary(b),location:$('g-location').value,description:$('g-description').value};
+    return {...(!editingGoogle && $('g-repeat').value ? {recurrence:['RRULE:FREQ='+$('g-repeat').value]} : {}),...selectedColorChange(),summary:$('g-title').value.trim(),start:boundary(a),end:boundary(b),location:$('g-location').value,description:$('g-description').value};
 }
 async function writeGoogle(action){
     if(writing||!calendarWritable)return; writing=true; $('g-error').textContent='';
