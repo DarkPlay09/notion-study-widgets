@@ -2,7 +2,11 @@ import {values,save,start} from './store.js'
 const $=id=>document.getElementById(id)
 const pad=n=>String(n).padStart(2,'0')
 const iso=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')
-const now=()=>new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Brussels',hour12:false,hourCycle:'h23'}).replace('24:','00:'))
+const clock=new Intl.DateTimeFormat('fr-BE',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
+function now(){
+    const p=Object.fromEntries(clock.formatToParts(new Date()).map(x=>[x.type,x.value]))
+    return new Date(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)
+}
 const asDate=s=>new Date(s+'T12:00')
 const fmt=(d,opts)=>d.toLocaleDateString('fr-BE',opts)
 const euros=n=>n.toLocaleString('fr-BE',{style:'currency',currency:'EUR'})
