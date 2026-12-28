@@ -1,4 +1,5 @@
 import { GOOGLE_CONFIG } from '../widgets/schedule/config.js'
+import { defaults } from './defaults.js'
 
 const names = ['courses','assignments','resources','navigation','student','custom-tips','player','schedule','schedule-settings']
 const prefix = 'dark-academia-'
@@ -46,7 +47,6 @@ async function sync(mode) {
     if (mode === 'init' && !Object.keys(local).length) return report('Aucune donnée locale détectée ici.')
     const next = {...remote.values}
     if (mode === 'pull' || mode === 'init') {
-        if (mode === 'pull' && !confirm('Remplacer les données locales par celles du serveur ? Une copie locale sera conservée.')) return
         const backup = JSON.stringify(local)
         if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey,backup)
         if (mode === 'pull' && backup !== localStorage.getItem(backupKey)) {
@@ -63,6 +63,10 @@ async function sync(mode) {
             else next[name] = local[name]
         }
     }
+    // Complete older snapshots without replacing saved lists, including intentionally empty ones.
+    for (const [name,value] of Object.entries(defaults)) {
+        next[name] ??= name === 'student' ? value : JSON.stringify(value)
+    }
     if (JSON.stringify(next) !== JSON.stringify(remote.values)) {
         await request({revision:remote.revision,values:next})
     }
@@ -76,7 +80,13 @@ async function sync(mode) {
         window.dispatchEvent(new StorageEvent('storage',{key,newValue:next[name] ?? null,storageArea:localStorage}))
     }
     localStorage.setItem(baseKey,JSON.stringify(next))
-    report('Synchronisé à ' + new Date().toLocaleTimeString('fr-BE'))
+    const count = key => JSON.parse(next[key]).length
+    report('Synchronisé à ' + new Date().toLocaleTimeString('fr-BE') +
+        ' · Cours (' + count('courses') + ') · Devoirs (' + count('assignments') +
+        ') · Ressources (' + count('resources') + ') · Navigation (' + count('navigation') +
+        ') · Identifiant ' + (next.student ? 'enregistré' : 'vide') +
+        ' · Conseils personnels (' + count('custom-tips') + ') · Préférences musicales · Planning local (' +
+        count('schedule') + ') et réglages')
 }
 
 async function run(mode) {
@@ -93,8 +103,14 @@ async function run(mode) {
     }
 }
 
+const confirmation = document.querySelector('#device-confirm')
+document.querySelector('#device-pull')?.addEventListener('click', () => { confirmation.hidden = false })
+document.querySelector('#device-cancel')?.addEventListener('click', () => { confirmation.hidden = true })
 document.querySelectorAll('[data-device]').forEach(button => {
-    button.addEventListener('click', () => run(button.dataset.device))
+    button.addEventListener('click', () => {
+        confirmation.hidden = true
+        run(button.dataset.device)
+    })
 })
 const auto = () => { if (!document.hidden) run('auto') }
 window.addEventListener('online',auto)
