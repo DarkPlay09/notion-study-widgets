@@ -401,4 +401,27 @@ deleteButton.addEventListener('click', () => {
 
 cancelButton.addEventListener('click', closeForm);
 
+function refreshSavedCourses() {
+    const saved = loadCourses();
+    if (JSON.stringify(saved) === JSON.stringify(courses)) return;
+    if (!form.hidden) {
+        storageMessage.textContent = 'Les cours ont changé ailleurs. Annule la saisie pour actualiser la liste.';
+        return;
+    }
+    courses = saved;
+    renderCourses();
+}
+window.addEventListener('storage', event => {
+    if (event.key === storageKey) refreshSavedCourses();
+});
+window.addEventListener('pageshow', refreshSavedCourses);
+window.addEventListener('study-courses', refreshSavedCourses);
+cancelButton.addEventListener('click', refreshSavedCourses);
+form.addEventListener('submit', event => {
+    if (JSON.stringify(loadCourses()) !== JSON.stringify(courses)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        storageMessage.textContent = 'Les cours ont changé ailleurs. Annule puis reprends la modification.';
+    }
+}, true);
 renderCourses();

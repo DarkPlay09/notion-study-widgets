@@ -8,11 +8,11 @@
     <title>Mes cours</title>
 
     <link rel="stylesheet" href="../../assets/css/theme.css">
-    <link rel="stylesheet" href="courses.css">
+    <link rel="stylesheet" href="courses.css?v=3">
 
     <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-    <script defer src="courses.js"></script>
-    <script type="module" src="../../assets/sync.js?v=2"></script>
+    <script defer src="courses.js?v=3"></script>
+    <script type="module" src="../../assets/sync.js?v=3"></script>
 </head>
 <body>
 
@@ -21,7 +21,17 @@
         <header class="section-header">
             <h2>Mes cours</h2>
             <span class="section-line"></span>
+            <button type="button" id="course-sync">Synchroniser</button>
         </header>
+        <div class="course-cloud">
+            <p id="course-status" role="status">Vérification de la connexion…</p>
+            <form id="course-pair" hidden>
+                <a href="https://notion-study-api.loiccarlier45.workers.dev/oauth/start" target="_blank" rel="noopener noreferrer">Obtenir un code Google Agenda</a>
+                <input type="password" required autocomplete="off" aria-label="Code à usage unique" placeholder="Code à usage unique">
+                <button>Associer</button>
+            </form>
+            <button type="button" id="course-replace" hidden>Conserver une copie locale et remplacer les cours par ceux du serveur</button>
+        </div>
 
         <div id="courses-grid" class="courses-grid"></div>
 

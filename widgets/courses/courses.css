@@ -3,6 +3,17 @@
     width: 100%;
 }
 
+.course-cloud { color: var(--text-secondary); margin-bottom: 10px; }
+.course-cloud p { margin: 0 0 5px; font-size: 12px; }
+.course-cloud a { color: var(--text-primary); }
+#course-sync, .course-cloud button, .course-cloud input {
+    font: inherit; color: var(--text-primary); background: var(--bg-secondary);
+    border: 1px solid var(--border); border-radius: 4px; padding: 7px 10px;
+    cursor: pointer; max-width: 100%;
+}
+.course-cloud [hidden] { display: none; }
+#course-pair:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
 .section-header {
     display: flex;
     align-items: center;
