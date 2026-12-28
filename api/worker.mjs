@@ -142,6 +142,33 @@ async function api(req,env,url) {
   }
   const secret=req.headers.get('Authorization')?.match(/^Bearer ([\w-]+)$/)?.[1]
   const session=await lookup(env,'device',secret)
+  if(path==='/widgets') {
+    const owner=env.OWNER_EMAIL.trim().toLowerCase()
+    if(req.method==='GET') {
+      const row=await env.DB.prepare('SELECT revision,payload FROM widget_snapshots WHERE owner=?').bind(owner).first()
+      return reply(row ? {revision:row.revision,values:JSON.parse(row.payload)} : {revision:0,values:{}})
+    }
+    check(req.method==='POST',405)
+    const raw=await req.text()
+    check(new TextEncoder().encode(raw).length<=1500000,413)
+    let body
+    try { body=JSON.parse(raw) } catch { check(false) }
+    const {revision,values}=body || {}
+    check(Number.isSafeInteger(revision) && revision>=0 && values && typeof values==='object' && !Array.isArray(values))
+    for(const [key,value] of Object.entries(values)) {
+      check(/^(courses|assignments|resources|navigation|student|custom-tips|player|schedule|schedule-settings)$/.test(key))
+      check(typeof value==='string')
+      if(key!=='student') {
+        try { check(JSON.parse(value) instanceof Object) } catch { check(false) }
+      }
+    }
+    const payload=JSON.stringify(values)
+    const result=revision===0
+      ? await env.DB.prepare('INSERT OR IGNORE INTO widget_snapshots VALUES (?,1,?)').bind(owner,payload).run()
+      : await env.DB.prepare('UPDATE widget_snapshots SET revision=revision+1,payload=? WHERE owner=? AND revision=?').bind(payload,owner,revision).run()
+    check(result.meta.changes,409)
+    return reply({revision:revision+1})
+  }
   if(path==='/logout' && req.method==='POST') {
     await env.DB.prepare('DELETE FROM sessions WHERE id=?').bind(session.id).run()
     return reply({ok:true})
