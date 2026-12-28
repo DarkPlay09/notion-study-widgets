@@ -252,6 +252,7 @@ let showWeekend =
 function saveStorage(key, value) {
     try {
         localStorage.setItem(key, JSON.stringify(value));
+        window.dispatchEvent(new Event('study-save'));
         storageMessage.textContent = '';
     } catch {
         storageMessage.textContent =

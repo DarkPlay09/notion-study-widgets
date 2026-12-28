@@ -79,6 +79,7 @@ function savePreferences() {
             shuffle,
             repeat
         }));
+        window.dispatchEvent(new Event('study-save'));
     } catch {
         console.warn('Stockage local indisponible.');
     }
@@ -156,7 +157,7 @@ function updateModes() {
     audio.loop = repeat;
 }
 
-function loadTrack(index) {
+function loadTrack(index, persist = true) {
     currentIndex = index;
 
     audio.src = tracks[index].src;
@@ -170,7 +171,7 @@ function loadTrack(index) {
     audio.load();
 
     renderPlaylist();
-    savePreferences();
+    if (persist) savePreferences();
 }
 
 async function playAudio() {
@@ -290,7 +291,22 @@ tracks.forEach(track => {
     metadata.src = track.src;
 });
 
-loadTrack(currentIndex);
+loadTrack(currentIndex, false);
 updateModes();
 updatePlayButton();
 refreshIcons();
+
+window.addEventListener('storage', event => {
+    if (event.key !== storageKey) return;
+    const saved = loadPreferences();
+    shuffle = saved.shuffle === true;
+    repeat = saved.repeat === true;
+    updateModes();
+    if (typeof saved.volume === 'number') {
+        audio.volume = Math.max(0, Math.min(1, saved.volume));
+        volume.value = audio.volume;
+    }
+    if (audio.paused && Number.isInteger(saved.track) && tracks[saved.track] && currentIndex !== saved.track) {
+        loadTrack(saved.track, false);
+    }
+});

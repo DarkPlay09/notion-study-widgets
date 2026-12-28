@@ -128,6 +128,7 @@
             background: var(--brown-light);
         }
     </style>
+    <script type="module" src="../../assets/sync.js"></script>
 </head>
 <body>
 
@@ -231,6 +232,7 @@
                     storageKey,
                     JSON.stringify(links)
                 );
+                window.dispatchEvent(new Event('study-save'));
             } catch {
                 console.warn('Stockage local indisponible.');
             }

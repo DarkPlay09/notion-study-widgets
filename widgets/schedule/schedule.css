@@ -799,3 +799,9 @@ button[hidden] {
 .google-schedule-grid .google-hour-label { color: #cfbaa0; }
 .schedule-container { scrollbar-color: #68523e #201e1b; scrollbar-width: thin; }
 #palette-note { color: #c9b394; font-size: 11px; }
+
+.devices { margin: 10px 0; font-size: .88rem; }
+.devices summary { cursor: pointer; font-weight: 600; }
+.devices div { display: flex; flex-wrap: wrap; gap: 8px; }
+.devices p { margin: 8px 0; line-height: 1.5; }
+.devices button { height: auto; white-space: normal; }

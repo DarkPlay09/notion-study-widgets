@@ -119,6 +119,7 @@ function saveAssignments() {
             storageKey,
             JSON.stringify(assignments)
         );
+        window.dispatchEvent(new Event('study-save'));
 
         storageMessage.textContent = '';
     } catch {

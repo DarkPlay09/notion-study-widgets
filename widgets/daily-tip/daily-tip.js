@@ -169,6 +169,7 @@ function saveCustomTips() {
             storageKey,
             JSON.stringify(customTips)
         );
+        window.dispatchEvent(new Event('study-save'));
 
         storageMessage.textContent = '';
     } catch {

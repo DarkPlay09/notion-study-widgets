@@ -188,6 +188,7 @@ function saveResources() {
             storageKey,
             JSON.stringify(resources)
         );
+        window.dispatchEvent(new Event('study-save'));
 
         storageMessage.textContent = '';
     } catch {

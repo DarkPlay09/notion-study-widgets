@@ -13,6 +13,7 @@
     <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 
     <script type="module" src="schedule.js"></script>
+    <script type="module" src="../../assets/sync.js"></script>
 </head>
 <body>
 
@@ -80,6 +81,18 @@
 <p id="device-info" role="status"></p>
 <p id="palette-note" role="status"></p>
 <p id="google-error" role="alert"></p>
+<details class="devices">
+    <summary>Mes appareils</summary>
+    <p>Associe Google Agenda sur chaque appareil. Initialise une seule fois depuis le PC, puis récupère les données sur la tablette.</p>
+    <div>
+        <button class="google-button" data-device="init">Initialiser depuis ce PC</button>
+        <button class="today-button" data-device="pull">Récupérer sur cet appareil</button>
+        <button class="today-button" data-device="manual">Synchroniser maintenant</button>
+        <button class="today-button" data-device="export">Exporter mes données locales</button>
+        <button class="today-button" data-device="backup">Exporter la sauvegarde</button>
+    </div>
+    <p id="device-status" role="status"></p>
+</details>
 <div id="google-tools" hidden><label>Agenda <select id="g-calendar"><option value="primary">Principal</option></select></label> <button id="g-migrate" class="today-button">Importer le planning local</button> <button id="google-add" class="today-button">Ajouter un événement Google</button></div>
 <form id="google-form" class="event-form" hidden>
 <h3>Événement Google</h3>

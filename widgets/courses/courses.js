@@ -114,6 +114,7 @@ function saveCourses() {
             storageKey,
             JSON.stringify(courses)
         );
+        window.dispatchEvent(new Event('study-save'));
 
         storageMessage.textContent = '';
     } catch {
