@@ -142,8 +142,8 @@ async function api(req,env,url) {
   }
   const secret=req.headers.get('Authorization')?.match(/^Bearer ([\w-]+)$/)?.[1]
   const session=await lookup(env,'device',secret)
-  if(path==='/widgets') {
-    const owner=env.OWNER_EMAIL.trim().toLowerCase()
+  if(path==='/widgets' || path==='/work') {
+    const owner=(path==='/work'?'work:':'')+env.OWNER_EMAIL.trim().toLowerCase()
     if(req.method==='GET') {
       const row=await env.DB.prepare('SELECT revision,payload FROM widget_snapshots WHERE owner=?').bind(owner).first()
       return reply(row ? {revision:row.revision,values:JSON.parse(row.payload)} : {revision:0,values:{}})
@@ -156,6 +156,17 @@ async function api(req,env,url) {
     const {revision,values}=body || {}
     check(Number.isSafeInteger(revision) && revision>=0 && values && typeof values==='object' && !Array.isArray(values))
     for(const [key,value] of Object.entries(values)) {
+      if(path==='/work') {
+        check(/^(settings|[a-f0-9]{32})$/.test(key))
+        check(value && typeof value==='object' && !Array.isArray(value))
+        check(Number.isSafeInteger(value.version) && value.version>0)
+        if(key!=='settings') {
+          check(/^\d{4}-\d{2}-\d{2}$/.test(value.date))
+          check([value.start,value.end].every(v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v)))
+          check([0,15,30,45,60,75].includes(value.pause) && value.start<value.end)
+        }
+        continue
+      }
       check(/^(courses|assignments|resources|navigation|student|custom-tips|player|schedule|schedule-settings)$/.test(key))
       check(typeof value==='string')
       if(key!=='student') {

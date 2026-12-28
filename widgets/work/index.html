@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon planning · Colruyt</title><link rel="stylesheet" href="work.css"><script type="module" src="work.js"></script></head>
+<body><main>
+<header><div><small>COLRUYT &nbsp; / &nbsp; HORAIRES</small><h1 id="month"></h1></div>
+<nav><button id="prev" aria-label="Mois précédent">‹</button><button id="today">Aujourd’hui</button><button id="next" aria-label="Mois suivant">›</button><button id="add" class="accent">＋ Service</button></nav></header>
+<div id="status" role="status">Connexion…</div>
+<form id="pair" hidden><a target="_blank" rel="noopener noreferrer" href="https://notion-study-api.loiccarlier45.workers.dev/oauth/start">Obtenir un code Google Agenda ↗</a>
+<input type="password" placeholder="Code à usage unique" aria-label="Code" required autocomplete="off"><button>Associer cet appareil</button></form>
+<div id="conflict" hidden></div>
+<section class="stats" id="stats"></section>
+<div class="body">
+<section><div class="top"><h2>Mon calendrier</h2><span>◆ &nbsp;Paie</span></div>
+<div id="calendar"></div><div class="top"><h2 id="day"></h2><button id="newDay">＋ Ajouter</button></div><div id="list"></div></section>
+<aside><section id="upcoming"></section>
+<section><div class="top"><h2>Mes objectifs</h2><button id="settings">Régler</button></div><div id="targets"></div></section>
+<section><h2>Les six derniers mois</h2><div id="history"></div></section></aside>
+</div></main>
+<dialog id="editor"><form id="edit">
+<h2 id="title"></h2><label>Date<input name="date" type="date" required></label>
+<div class="row"><label>Début<input name="start" type="time" required></label><label>Fin<input name="end" type="time" required></label></div>
+<label>Pause de midi non payée<select name="lunch"><option value="0">Aucune</option><option value="30">30 min</option><option value="60">1 heure</option></select></label>
+<label><input name="short" type="checkbox"> Pause supplémentaire de 15 min non payée</label>
+<label>Taux horaire (€)<input type="number" step=".01" min="0.01" max="999" name="rate" required></label>
+<label><input type="checkbox" name="google"> Ajouter à Google Agenda (agenda principal)</label>
+<p id="estimate"></p><footer><button type="button" class="cancel">Annuler</button><button class="accent">Enregistrer</button></footer>
+<button type="button" id="remove">Supprimer ce service</button></form></dialog>
+<dialog id="prefs"><form id="options"><h2>Mes repères</h2>
+<label>Taux des nouveaux services (€ / h)<input name="rate" type="number" min=".01" max="999" step=".01" required></label>
+<label>Objectif mensuel (€)<input name="goal" type="number" min="0" step=".01" placeholder="Facultatif"></label>
+<label id="quotaLabel">Contingent annuel (heures)<input name="quota" type="number" min="0" step=".01" placeholder="Solde personnel en début d’année"></label>
+<label>Heures déjà utilisées hors de ce planning<input name="used" type="number" min="0" step=".01"></label>
+<p>Renseigne ton contingent personnel depuis Student@work. Le calcul inclut les services planifiés de l’année sélectionnée.</p>
+<footer><button type="button" class="cancel">Annuler</button><button class="accent">Enregistrer</button></footer></form></dialog>
+</body></html>
